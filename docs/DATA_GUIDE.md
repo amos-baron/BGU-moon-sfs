@@ -14,8 +14,13 @@ Links are in `docs/SOURCES.md`.
 
 ## Step 1 — a small NAC DTM (milestone M2)
 1. Open https://data.lroc.im-ldi.com/lroc/rdr_product_select → NAC_DTM, or the Thumbnail Browser.
-2. Pick a product whose **.TIF is small** (tens of MB; e.g. NAC_DTM_ARISTARCH12_M1243998049_5M,
-   ~39 MB .TIF at 5 m/px). Download the DTM .TIF into `data/raw/`.
+2. Download the **DTM itself**, named after the site only: `NAC_DTM_<SITE>.TIF` (float32 heights in m).
+   Files named `NAC_DTM_<SITE>_M<imageID>_<res>M.IMG` are **orthoimages** (uint16 I/F, scaled), not heights.
+   The product page links only the orthoimage; the DTM sits in the same folder. Tested example (162 MB):
+   ```bash
+   curl -L -o data/raw/NAC_DTM_ARISTARCH12.TIF      https://pds.lroc.im-ldi.com/data/LRO-L-LROC-5-RDR-V1.0/LROLRC_2001/DATA/SDP/NAC_DTM/ARISTARCH12/NAC_DTM_ARISTARCH12.TIF
+   ```
+   (3328 x 12188 px, 5 m/px, ~32% nodata around the edges; craters around rows 1000–2600, cols 2000–3100.)
 3. Look at it and choose a window with a few craters and no nodata:
    ```bash
    python scripts/prepare_site.py --preview data/raw/<DTM>.TIF      # -> results/preview.png

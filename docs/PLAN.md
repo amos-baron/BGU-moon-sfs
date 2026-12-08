@@ -19,7 +19,7 @@ Assumes ~7 weeks. Each milestone ends with a figure + numbers in `results/` and 
 |---|---|---|---|---|
 | M0 | Setup | repo, tests, conventions | `pytest -q` green | ✅ |
 | M1 | Synthetic photometric stereo | `scripts/run_synthetic.py` | normals < 1°, height corr > 0.99 (Lambert, 3 good lights) | ✅ |
-| M2 | Real terrain, rendered light | `scripts/render_from_dtm.py` on 2–3 NAC DTM windows | same metrics on real topography; effect of shadows & Lommel-Seeliger quantified | code ✅, run TODO |
+| M2 | Real terrain, rendered light | `scripts/render_from_dtm.py` on 2–3 NAC DTM windows | same metrics on real topography; effect of shadows & Lommel-Seeliger quantified | first run ✅ (1 window), more windows TODO |
 | M3 | Real images | pick a NAC_PHO site with spread sun azimuths; `prepare_site.py` → `run_real.py` | height corr vs DTM reported (+ detrended); failure analysis | plumbing ✅, data TODO |
 | M4 | Characteristic strips | `src/moonsfs/strips.py`, `tests/test_strips.py` passing | corr > 0.8 on synthetic single crater; demo on 1 real ortho image | TODO |
 | M5 | Experiments | `scripts/experiments.py` (to write) | tables: noise, sun elevation, #images, light spread (cond. number), albedo variation, Lambert vs LS, integrator | TODO |
@@ -68,3 +68,17 @@ Synthetic, 256×256, 2 m/px, seed 1 (`python scripts/run_synthetic.py ...`):
 
 Notes: crater "truth" is the generator's list; Hough on the TRUE heights gets ~0.67 precision,
 so false positives come partly from the detector itself (overlapping rims) — tune in M5.
+
+Real DTM, rendered light (M2) — NAC_DTM_ARISTARCH12.TIF, window 1400 2300 512 512 (5 m/px, relief 176 m),
+lights inc 50°, az 90/210/330 (cond 1.19) (`python scripts/render_from_dtm.py ...`):
+
+| Run | valid | normals mean err | height corr | RMSE | craters P / R |
+|---|---|---|---|---|---|
+| Lambert, noise 0.01 | 1.000 | 0.76° | 0.99999 | 0.07 m | 0.03 / 0.50 (30 found, 2 "true") |
+| Lommel-Seeliger + shadows + noise 0.02 | 0.997 | 2.38° | 0.998 | 7.8 m (detrended 7.6) | 0.03 / 0.50 |
+
+Notes: with the LS law the main crater (~0.9 km across, ~140 m deep) comes out ~30 m too shallow
+(Lambert model mismatch) → try the LS correction. Crater detection does NOT work on real terrain yet:
+"truth" (Hough on the real DTM) finds only 2 circles with r 5–60 px and 0 with r 8–120 px; the main
+crater (r ≈ 90 px) is missed. Detector tuning needed (M5). Also found: `io.read_raster` ignores
+PDS scale/offset — fine for the float DTM, wrong for uint16 orthoimages (fix before M4 / M3).

@@ -53,7 +53,7 @@ python scripts/prepare_site.py --preview data/raw/<file>.TIF
 - Be honest in docs and the report: if something doesn't work, record it with the numbers.
 
 ## Current status (update this when it changes)
-- M0 setup ✅ · M1 synthetic photometric stereo ✅ · M2 real DTM + rendered light: code ✅, not yet run on real data
+- M0 setup ✅ · M1 synthetic photometric stereo ✅ · M2 real DTM + rendered light: code ✅, first real run ✅ (ARISTARCH12, see PLAN results log); crater detection fails on real terrain
 - M3 real NAC_PHO images: plumbing ✅ (tested on fake GeoTIFFs), needs a real site
 - M4 characteristic strips: **TODO** (`src/moonsfs/strips.py` has the algorithm and steps)
 - M5 experiments, M6 report: TODO

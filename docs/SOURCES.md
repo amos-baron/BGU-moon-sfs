@@ -5,7 +5,8 @@
 |---|---|---|
 | LROC RDR product browser | NAC DTMs, orthophotos, NAC_PHO photometric sites | https://data.lroc.im-ldi.com/lroc/rdr_product_select |
 | LROC Image Search | per-image metadata (incidence, azimuth), raw EDR/CDR images | https://data.lroc.im-ldi.com/lroc/search |
-| Example small DTM | NAC_DTM_ARISTARCH12_M1243998049_5M (5 m/px, ~39 MB .TIF) | https://data.lroc.im-ldi.com/lroc/view_rdr_product/NAC_DTM_ARISTARCH12_M1243998049_5M |
+| Example small DTM | NAC_DTM_ARISTARCH12.TIF (5 m/px float32, 162 MB) | https://pds.lroc.im-ldi.com/data/LRO-L-LROC-5-RDR-V1.0/LROLRC_2001/DATA/SDP/NAC_DTM/ARISTARCH12/NAC_DTM_ARISTARCH12.TIF |
+| Its orthoimage (single-image input for M4) | NAC_DTM_ARISTARCH12_M1243998049_5M.IMG (uint16 I/F, scale 1.5387e-5) | https://data.lroc.im-ldi.com/lroc/view_rdr_product/NAC_DTM_ARISTARCH12_M1243998049_5M |
 | Example photometric site | NAC_PHO_E041N1229, King Crater ejecta, 32 images, incidence 13–89° | https://data.lroc.im-ldi.com/lroc/view_rdr/NAC_PHO_E041N1229 |
 | ODE (Orbital Data Explorer) — LROC SDR description | NAC DTM + orthophotos at 2–5 m/px; NAC_PHO band description | https://ode.rsl.wustl.edu/moon/pagehelp/Content/Missions_Instruments/LRO/LROC/SDR/Intro.htm |
 | ODE footprint search | search products by location with incidence/emission/phase | https://ode.rsl.wustl.edu/moon/coverage/ODE_Coverage.aspx |
