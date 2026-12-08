@@ -1,0 +1,9 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {"name": "run_synthetic", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/scripts/run_synthetic.py", "console": "integratedTerminal", "cwd": "${workspaceFolder}"},
+    {"name": "render_from_dtm (edit args)", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/scripts/render_from_dtm.py",
+     "args": ["data/raw/YOUR_DTM.TIF", "--window", "0", "0", "512", "512"], "console": "integratedTerminal", "cwd": "${workspaceFolder}"},
+    {"name": "pytest", "type": "debugpy", "request": "launch", "module": "pytest", "args": ["-q"], "cwd": "${workspaceFolder}"}
+  ]
+}

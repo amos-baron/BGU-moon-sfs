@@ -1,0 +1,5 @@
+numpy>=1.24
+scipy>=1.10
+matplotlib>=3.7
+rasterio>=1.3      # reading LROC .IMG/.TIF (GDAL). Windows: conda install -c conda-forge rasterio
+pytest>=7
