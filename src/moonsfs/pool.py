@@ -355,16 +355,19 @@ def _save_dtm(d, Z, grid):
           crs=str(grid["crs"]))
 
 
-def _retry(f, *args, tries=4):
-    """Call f; if NASA's server answers 429 ("too many requests"), wait 1, 2, 3 min and try again.
-    NOT course material (network plumbing)."""
-    for attempt in range(tries):
+RETRY_WAITS_MIN = (1, 2, 4, 8, 10)   # NASA's "too many requests" block can last over 6 minutes
+
+
+def _retry(f, *args):
+    """Call f; if NASA's server answers 429 ("too many requests"), wait (RETRY_WAITS_MIN, ~25 min in
+    all) and try again. NOT course material (network plumbing)."""
+    for wait in RETRY_WAITS_MIN + (None,):
         try:
             return f(*args)
         except Exception as e:
-            if "429" not in str(e) or attempt == tries - 1:
+            if "429" not in str(e) or wait is None:
                 raise
-            time.sleep(60 * (attempt + 1))
+            time.sleep(60 * wait)
 
 
 def _cached_grid(path):

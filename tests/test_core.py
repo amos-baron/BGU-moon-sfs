@@ -121,16 +121,18 @@ def test_sun_from_subsolar():
     assert abs(pool.sun_from_subsolar(26.71, 311.54, -0.57, 0.51)[0] - 54.42) < 0.05
 
 
-def test_pipeline_writes_all_views(terrain, tmp_path):
+def test_pipeline_caches_surfaces(terrain, tmp_path):
     Z, _ = terrain
     Z = Z[:64, :64]
     L = geometry.sun_vector(55, 112)
     data = dict(image=reflectance.render(Z, 2.0, L), Z=Z, px=2.0, L=L, incidence=55.0, azimuth=112.0,
                 lat=0.0, lon=0.0, site="synthetic")
     rep = pipeline.run_sample(dict(id="t", title="t", window=(0, 0, 64, 64)), data, str(tmp_path))
-    for m in ("real", "ours", "diff"):
-        assert all((tmp_path / f"{m}_{k}.png").exists() for k in range(6))
-    assert (tmp_path / "photo.png").exists() and rep["corr_aligned"] > 0.7
+    with np.load(tmp_path / "recon.npz") as f:
+        assert set(f.files) == {"real", "ours", "diff"} and f["ours"].shape == (64, 64)
+        assert np.allclose(f["ours"] - f["real"], f["diff"], atol=1e-3)
+    assert (tmp_path / "photo_0.png").exists() and rep["corr_aligned"] > 0.7
+    assert len(rep["photos"]) == 1 and rep["scale"]["zlim"][0] < rep["scale"]["zlim"][1]
 
 
 def test_multi_image_photometric_stereo_handles_albedo_and_gaps(terrain):
@@ -162,7 +164,7 @@ def test_read_onto_grid_averages_fine_pixels(tmp_path):
     assert np.allclose(out, expect)
 
 
-def test_pipeline_multi_writes_ps_views(terrain, tmp_path):
+def test_pipeline_multi_caches_ps_and_photo_reconstructions(terrain, tmp_path):
     Z, _ = terrain
     Z = Z[:64, :64]
     Ls = np.array([geometry.sun_vector(i, a) for i, a in [(55, 100), (60, 255), (30, 130), (32, 240)]])
@@ -173,16 +175,18 @@ def test_pipeline_multi_writes_ps_views(terrain, tmp_path):
                 all_images=list(imgs) + [imgs[1]], all_ids=list("abcde"),
                 all_angles=[(55, 100), (60, 255), (30, 130), (32, 240), (60, 300)])
     rep = pipeline.run_sample(dict(id="m", title="m", window=(0, 0, 64, 64)), data, str(tmp_path))
-    assert all((tmp_path / f"{m}_{k}.png").exists() for m in ("ps", "psdiff") for k in range(6))
+    with np.load(tmp_path / "recon.npz") as f:
+        assert {"ps", "psdiff"} <= set(f.files)
     assert rep["ps"]["n_photos"] == 4 and rep["ps"]["corr_shape"] > 0.99
-    # slider: every full-coverage photo, ordered by sun azimuth; "e" is not used by PS
-    sl = rep["ps"]["slider"]
-    assert [p["id"] for p in sl] == ["a", "c", "d", "b", "e"]
-    assert [p["used"] for p in sl] == [True] * 4 + [False] and sl[0]["default"]
-    assert all((tmp_path / f"slider_{k}.png").exists() for k in range(5))
-    # 1-photo reconstruction from slider photo 2 (= "d"): its own views, same scales
-    r2 = pipeline.slider_reconstruction(data, rep, 2, str(tmp_path))
-    assert all((tmp_path / f"s2_{m}_{k}.png").exists() for m in ("ours", "diff") for k in range(6))
+    # photos: every full-coverage photo, ordered by sun azimuth; "e" is not used by PS
+    ph = rep["photos"]
+    assert [p["id"] for p in ph] == ["a", "c", "d", "b", "e"]
+    assert [p["used"] for p in ph] == [True] * 4 + [False] and ph[0]["default"]
+    assert all((tmp_path / f"photo_{k}.png").exists() for k in range(5))
+    # 1-photo reconstruction from photo 2 (= "d")
+    r2 = pipeline.photo_reconstruction(data, rep, 2, str(tmp_path))
+    with np.load(tmp_path / "photo2.npz") as f:
+        assert set(f.files) == {"ours", "diff"}
     assert r2["corr_aligned"] > 0.5
 
 
@@ -250,3 +254,37 @@ def test_multi_sample_merges_camera_halves_and_applies_rule(tmp_path, monkeypatc
     data = pool.load(sample, str(tmp_path))
     assert data["photo_ids"] == ["P1L+R", "P2L", "P3L"]                  # merged, P4 excluded (incidence > 55)
     assert not np.isnan(data["images"]).any() and data["incidence"] == 35
+
+
+def _load_app():
+    import importlib.util, os
+    spec = importlib.util.spec_from_file_location("app", os.path.join(os.path.dirname(__file__), "..", "scripts", "app.py"))
+    app = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(app)
+    return app
+
+
+def test_app_mesh_is_small_and_exact():
+    import base64
+    app = _load_app()
+    Z = np.random.default_rng(0).random((450, 400)).astype(np.float32)
+    m = app.mesh(Z, 5.0)
+    assert m["rows"] <= app.MAX_MESH and m["cols"] <= app.MAX_MESH and m["px"] == 15.0
+    z = np.frombuffer(base64.b64decode(m["data"]), dtype="<f4").reshape(m["rows"], m["cols"])
+    assert np.array_equal(z, Z[::3, ::3])
+
+
+def test_app_server_serves_page_and_list():
+    import json, threading, urllib.request
+    from http.server import ThreadingHTTPServer
+    app = _load_app()
+    server = ThreadingHTTPServer(("127.0.0.1", 0), app.make_handler(app.App()))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    try:
+        assert b"WebGL" in urllib.request.urlopen(url + "/").read()
+        d = json.loads(urllib.request.urlopen(url + "/api/samples").read())
+        assert {"samples", "not_installed"} <= set(d)
+        assert all(s["kind"] in ("single", "stereo") for s in d["samples"])
+    finally:
+        server.shutdown()

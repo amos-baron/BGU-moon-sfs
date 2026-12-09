@@ -42,4 +42,4 @@ lighting condition number, the multi-image real-data scripts, the interactive 3D
 | Per-photo brightness normalisation (in `sfs.multi_image`) | the same ground looks brighter or darker at different phase angles (lunar phase function); scaling each photo to mean cos(i) uses the "flat on average" assumption again |
 | `io.read_onto_grid`, `pool.fetch` | reading only a window of NASA's multi-GB photos over HTTP and resampling it onto the DTM grid |
 | `metrics.height_errors`, `remove_plane`, `normal_angle_error` | evaluation statistics; plane alignment because one image cannot fix the absolute tilt |
-| `io`, `viz`, `pipeline`, `pool`, `scripts/app.py` | reading PDS files, figures, the app |
+| `io`, `viz`, `pipeline`, `pool`, `scripts/app.py`, `scripts/web/index.html`, `install.py` | reading PDS files, photo images, the app (local server + WebGL page), installer |

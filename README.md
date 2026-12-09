@@ -26,14 +26,24 @@ Run `python install.py` with no arguments for a menu, or `python install.py --li
 installed. Re-running is safe: finished samples are kept, interrupted ones resume. If NASA's
 server says "too many requests" (HTTP 429), the installer waits and retries by itself.
 
-The app has three parts:
-- **Left:** the samples, the selected photo (with the sun direction) and the scores.
-- **Right:** six fixed 3D views (south, east, north, west, low south-east, above).
-- **Buttons:** switch between **Real (NASA DTM)**, **Reconstruction (ours)** and **Difference**. Many-photo samples add a **1 photo / All photos** switch, and a slider under the photo that steps through all photos of the spot, ordered by sun direction. In "1 photo" mode the reconstruction follows the slider: each photo is reconstructed the first time you stop on it (a few seconds), then cached.
+`python scripts/app.py` opens the app in your web browser (a small local server; Ctrl+C stops it).
+- **Left:** the installed samples (taken from `data/raw/`), grouped by site and marked
+  **1 photo** or **stereo · N photos**, and **✓ saved** once reconstructed.
+- **Middle:** one 3D view. Turn it with the sliders (turn, up/down, zoom, height ×), or drag it
+  and use the mouse wheel. The buttons switch between **Real (NASA DTM)**, **Reconstruction (ours)**
+  and **Difference**. All three use the same vertical scale.
+- **Right:** the photo with the sun direction, and the scores.
+- **Many-photo samples** add **1 photo / All photos (photometric stereo)** buttons and a photo
+  slider (every photo of the spot, ordered by sun direction). In "1 photo" mode the reconstruction
+  follows the slider.
 
-Views are rendered once per sample (~10 s) and cached in `results/app/<id>/`.
+The first time you open a sample (or a photo), the app reconstructs it behind a loading screen
+(a few seconds) and saves it in `results/app/<id>/`. After that it loads from disk. The 3D view is
+drawn by the browser's graphics chip (WebGL) and only when you move something, so it needs very
+little computing power.
+
+`python scripts/app.py --only single` (or `--only stereo`) lists only one kind of sample.
 `python scripts/app.py --all` builds every installed sample without a window and prints a score table.
-`python scripts/app.py --only single` (or `--only stereo`) lists only single-photo (or many-photo) samples.
 
 ## How it works (course pages in brackets)
 1. **Image formation.** Lambertian reflectance, I = ρ(n·L) [p.150–153]. Orthographic nadir camera [p.15–16, p.154].

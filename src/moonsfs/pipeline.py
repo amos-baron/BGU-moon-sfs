@@ -17,7 +17,7 @@ import numpy as np
 from . import sfs, metrics, viz
 from .geometry import sun_vector
 
-VERSION = 4          # bump when the method or the figures change: the app then rebuilds its cache
+VERSION = 5          # bump when the method or the figures change: the app then rebuilds its cache
 
 
 def _truth(Z_true):
@@ -60,65 +60,55 @@ def compare_multi(images, lights, Z_true, px):
     return Zt, Za, diff, rep
 
 
-def photo_slider(data, out_dir):
-    """Multi-photo samples: save every full-coverage photo as slider_<k>.png, ordered by sun azimuth
-    (so a slider sweeps the sun around). Returns their descriptions; `index` points into
-    data["all_images"], `used` = used by photometric stereo, `default` = the app's 1-photo input."""
+def _photos(data):
+    """The photos the app can show: one for single-photo samples; for many-photo samples every
+    full-coverage photo, ordered by sun azimuth (so a slider sweeps the sun around). `index` points
+    into data["all_images"], `used` = used by photometric stereo, `default` = the 1-photo input."""
+    if "all_ids" not in data:
+        return [dict(id="photo", index=None, incidence=float(data["incidence"]), azimuth=float(data["azimuth"]),
+                     used=False, default=True)], [data["image"]]
     order = sorted(range(len(data["all_ids"])), key=lambda k: data["all_angles"][k][1])
     used = set(data["photo_ids"])
-    out = []
-    for n, k in enumerate(order):
-        pid, (inc, az) = data["all_ids"][k], data["all_angles"][k]
-        note = "" if pid in used else "  (not used by PS)"
-        viz.photo(data["all_images"][k], inc, az, os.path.join(out_dir, f"slider_{n}.png"),
-                  title=f"sun {inc:.0f}° from zenith, az {az:.0f}°{note}")
-        out.append(dict(id=pid, index=k, incidence=inc, azimuth=az, used=pid in used,
-                        default=pid == data["single_id"]))
-    return out
+    out = [dict(id=data["all_ids"][k], index=k, incidence=float(data["all_angles"][k][0]),
+                azimuth=float(data["all_angles"][k][1]), used=data["all_ids"][k] in used,
+                default=data["all_ids"][k] == data["single_id"]) for k in order]
+    return out, [data["all_images"][k] for k in order]
 
 
-def slider_reconstruction(data, rep, k, out_dir):
-    """Single-image SFS from slider photo k: writes s<k>_ours_*.png and s<k>_diff_*.png on the same
-    scales as the sample's other views, and returns the scores."""
-    e = rep["ps"]["slider"][k]
-    inc, az = e["incidence"], e["azimuth"]
-    _, Za, diff, r = compare(data["all_images"][e["index"]], data["Z"], sun_vector(inc, az), data["px"])
-    v = rep["view_scale"]
-    viz.surface_views(Za, data["px"], os.path.join(out_dir, f"s{k}_ours"), tuple(v["zlim"]))
-    viz.surface_views(diff, data["px"], os.path.join(out_dir, f"s{k}_diff"), (-v["half"], v["half"]),
-                      cmap="coolwarm", clim=(-v["clim"], v["clim"]))
-    return r
+def _save_surfaces(path, **surfaces):
+    np.savez_compressed(path, **{k: v.astype(np.float32) for k, v in surfaces.items()})
 
 
 def run_sample(sample, data, out_dir):
-    """data = pool.load(sample). Writes photo.png, real_k.png, ours_k.png, diff_k.png and
-    report.json into out_dir. Multi-photo samples also get ps_k.png / psdiff_k.png (photometric
-    stereo) and report["ps"]. Returns the report."""
+    """Reconstruct a pool sample and cache it in out_dir: recon.npz (surfaces real, ours, diff and,
+    for many-photo samples, ps, psdiff), photo_<k>.png (the photos, see _photos) and report.json.
+    Returns the report."""
     os.makedirs(out_dir, exist_ok=True)
     Zt, Za, diff, rep = compare(data["image"], data["Z"], data["L"], data["px"])
-    multi = "images" in data
-    if multi:
-        _, Zp, diffp, rep["ps"] = compare_multi(data["images"], data["lights"], data["Z"], data["px"])
-        rep["ps"]["photos"] = [dict(id=i, incidence=a[0], azimuth=a[1]) for i, a in zip(data["photo_ids"], data["photo_angles"])]
+    surf = dict(real=Zt, ours=Za, diff=diff)
+    if "images" in data:
+        _, surf["ps"], surf["psdiff"], rep["ps"] = compare_multi(data["images"], data["lights"], data["Z"], data["px"])
+    photos, images = _photos(data)
+    for k, I in enumerate(images):
+        viz.photo_png(I, os.path.join(out_dir, f"photo_{k}.png"))
+    heights = [surf[k] for k in ("real", "ours", "ps") if k in surf]
+    diffs = [surf[k] for k in ("diff", "psdiff") if k in surf]
+    lo, hi = min(z.min() for z in heights), max(z.max() for z in heights)
     rep.update(version=VERSION, id=sample["id"], title=sample["title"], site=data["site"], window=list(sample["window"]),
                px_m=data["px"], incidence_deg=data["incidence"], azimuth_deg=data["azimuth"],
-               lat=data["lat"], lon=data["lon"])
-    viz.photo(data["image"], data["incidence"], data["azimuth"], os.path.join(out_dir, "photo.png"))
-    surfaces = [Zt, Za] + ([Zp] if multi else [])
-    lo, hi = min(z.min() for z in surfaces), max(z.max() for z in surfaces)
-    pad = 0.05 * (hi - lo)
-    zlim = (lo - pad, hi + pad)
-    half = (zlim[1] - zlim[0]) / 2                    # same vertical scale for the difference
-    viz.surface_views(Zt, data["px"], os.path.join(out_dir, "real"), zlim)
-    viz.surface_views(Za, data["px"], os.path.join(out_dir, "ours"), zlim)
-    diffs = [diff] + ([diffp] if multi else [])
-    m = max(max(np.abs(d).max() for d in diffs), 1e-6)  # same colour scale for both differences
-    rep["view_scale"] = dict(zlim=list(map(float, zlim)), half=float(half), clim=float(m))
-    viz.surface_views(diff, data["px"], os.path.join(out_dir, "diff"), (-half, half), cmap="coolwarm", clim=(-m, m))
-    if multi:
-        rep["ps"]["slider"] = photo_slider(data, out_dir)
-        viz.surface_views(Zp, data["px"], os.path.join(out_dir, "ps"), zlim)
-        viz.surface_views(diffp, data["px"], os.path.join(out_dir, "psdiff"), (-half, half), cmap="coolwarm", clim=(-m, m))
+               lat=data["lat"], lon=data["lon"], photos=photos,
+               # shared scales, so every surface of the sample is drawn comparably
+               scale=dict(zlim=[float(lo), float(hi)], clim=float(max(max(np.abs(d).max() for d in diffs), 1e-6))))
+    _save_surfaces(os.path.join(out_dir, "recon.npz"), **surf)
     with open(os.path.join(out_dir, "report.json"), "w") as f:
         json.dump(rep, f, indent=2)
     return rep
+
+
+def photo_reconstruction(data, rep, k, out_dir):
+    """Single-image SFS from photo k of rep["photos"] (many-photo samples): caches photo<k>.npz
+    (surfaces ours, diff) and returns the scores."""
+    e = rep["photos"][k]
+    _, Za, diff, r = compare(data["all_images"][e["index"]], data["Z"], sun_vector(e["incidence"], e["azimuth"]), data["px"])
+    _save_surfaces(os.path.join(out_dir, f"photo{k}.npz"), ours=Za, diff=diff)
+    return r

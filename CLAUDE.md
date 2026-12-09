@@ -2,9 +2,11 @@
 
 ## What this project is
 A course project for **"Introduction to Computational and Biological Vision" (BGU)**.
-It is an app (`scripts/app.py`). Pick a top-down LROC NAC photo from a pool; it reconstructs the heights from
-**that one photo + the sun direction** (shape from shading), then shows the NASA DTM, our reconstruction and
-the difference, each in 6 fixed 3D views (no live rotation: too slow on the user's laptop).
+It is an app (`scripts/app.py`, a local web page). Pick a sample installed in data/raw/; it reconstructs the
+heights from **one top-down photo + the sun direction** (shape from shading; many-photo samples also by
+photometric stereo), then shows the NASA DTM, our reconstruction and the difference in one 3D view turned
+with sliders. The view is WebGL, drawn only on change (the user's laptop is weak: keep it light).
+Reconstructions are computed once (loading screen) and saved in results/app/<id>/.
 Plan and results: `docs/PLAN.md`. Read it before starting a task.
 
 ## Hard constraint: use course methods where possible
@@ -27,12 +29,13 @@ course summary ("מבוא לראייה חישובית וביולוגית", Ofir'
 src/moonsfs/        geometry, reflectance (Lambert, R(p,q)), sfs (single image), integrate (Fourier),
                     pool (photo catalogue + sun angles), pipeline (compare + figures), viz, io, metrics,
                     photometric_stereo, craters, strips [TODO M4], synthetic (test terrain)
-scripts/app.py      the app (Tk window; --all builds everything headless)
+scripts/app.py      the app: local web server + browser page (--all builds everything headless)
+scripts/web/        the page (index.html: plain HTML + WebGL, no libraries)
 install.py          packages + chosen data (presets minimal / stereo / full / custom by terrain and examples)
 tests/              pytest; test_strips.py = acceptance tests for M4 (skip until implemented)
 docs/               PLAN, SOURCES, DATA_GUIDE, COURSE_MAPPING, img/
 data/raw/           fetched data windows, data/raw/<site>/r<row>_c<col>/  (git-ignored)
-results/app/<id>/   cached views + report.json per pool photo (git-ignored)
+results/app/<id>/   saved reconstructions (recon.npz, photo<k>.npz), photo PNGs, report.json (git-ignored)
 ```
 
 ## Commands

@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moon shape from shading</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The app's page: served by scripts/app.py. Plain HTML + WebGL, no libraries.
+     NOT course material (user interface). -->
+<style>
+  :root {
+    --bg: #0b0e17; --panel: #131826; --panel2: #1a2133; --line: #262f45;
+    --text: #e6e9f2; --dim: #8b93a8; --accent: #7aa2ff; --gold: #ffc94d; --stereo: #4fd1a5;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--text);
+    background: radial-gradient(1200px 700px at 70% -10%, #1b2440 0%, var(--bg) 60%);
+    display: grid; grid-template-rows: auto 1fr; overflow: hidden;
+  }
+  header { display: flex; align-items: baseline; gap: 14px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: .3px; }
+  header span { color: var(--dim); font-size: 13px; }
+  main { display: grid; grid-template-columns: 270px 1fr 330px; min-height: 0; }
+
+  /* sample list */
+  #samples { border-right: 1px solid var(--line); overflow-y: auto; padding: 10px; }
+  .group { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin: 14px 6px 6px; }
+  .item { padding: 9px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: 4px; }
+  .item:hover { background: var(--panel2); }
+  .item.sel { background: var(--panel2); border-color: var(--accent); }
+  .item .t { font-weight: 500; }
+  .badges { margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .badge { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: #2a3147; color: #c3c9d8; }
+  .badge.stereo { background: rgba(79, 209, 165, .15); color: var(--stereo); }
+  .badge.done { background: transparent; color: var(--dim); padding-left: 0; }
+  .note { color: var(--dim); font-size: 12px; margin: 14px 6px; }
+  code { background: #222a3d; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+
+  /* 3D view */
+  #center { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; min-height: 0; padding: 12px 16px; gap: 10px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
+  .seg button { background: none; border: 0; color: var(--dim); padding: 6px 14px; border-radius: 7px; cursor: pointer; font: inherit; }
+  .seg button.on { background: var(--accent); color: #0b0e17; font-weight: 600; }
+  .seg.method button.on { background: var(--stereo); }
+  #viewwrap { position: relative; min-height: 0; border-radius: 12px; overflow: hidden; background: #070a12; border: 1px solid var(--line); }
+  #gl { width: 100%; height: 100%; display: block; cursor: grab; }
+  #gl:active { cursor: grabbing; }
+  #north { position: absolute; color: var(--gold); font-weight: 700; pointer-events: none; transform: translate(-50%, -50%); text-shadow: 0 0 6px #000; }
+  #legend { position: absolute; left: 14px; bottom: 12px; background: rgba(11, 14, 23, .75); padding: 8px 10px; border-radius: 8px; font-size: 12px; }
+  #legend .grad { width: 180px; height: 10px; border-radius: 3px; margin: 4px 0 2px; }
+  #legend .ends { display: flex; justify-content: space-between; color: var(--dim); }
+  #hint { position: absolute; right: 14px; bottom: 12px; color: var(--dim); font-size: 12px; background: rgba(11, 14, 23, .75); padding: 6px 10px; border-radius: 8px; }
+  .sliders { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .sl label { display: flex; justify-content: space-between; color: var(--dim); font-size: 12px; }
+  .sl label b { color: var(--text); font-weight: 500; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+
+  /* right panel */
+  #side { border-left: 1px solid var(--line); overflow-y: auto; padding: 14px; }
+  #photo { width: 100%; aspect-ratio: 1; border-radius: 10px; background: #000; display: block; }
+  .phototitle { color: var(--dim); font-size: 12px; margin: 6px 2px 2px; min-height: 18px; }
+  #photoslider { margin: 8px 0 2px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
+  .card.on { border-color: var(--accent); }
+  .card.stereo.on { border-color: var(--stereo); }
+  .card h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+  .row { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+  .row span:first-child { color: var(--dim); }
+  .big { font-size: 22px; font-weight: 600; }
+  .small { color: var(--dim); font-size: 12px; }
+
+  /* loading screen */
+  #loading { position: fixed; inset: 0; background: rgba(5, 7, 13, .88); backdrop-filter: blur(3px); display: none;
+             flex-direction: column; align-items: center; justify-content: center; gap: 22px; z-index: 10; }
+  #loading.show { display: flex; }
+  .orbit { position: relative; width: 190px; height: 190px; display: flex; align-items: center; justify-content: center; }
+  .orbit::before { content: ""; position: absolute; inset: 0; border: 1px dashed rgba(122, 162, 255, .3); border-radius: 50%; }
+  .sat { position: absolute; inset: 0; animation: spin 3.2s linear infinite; }
+  .sat::after { content: ""; position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; margin-left: -5px;
+                background: var(--gold); border-radius: 2px; box-shadow: 0 0 12px var(--gold); }
+  .moon { width: 120px; height: 120px; border-radius: 50%; position: relative; overflow: hidden;
+          background:
+            radial-gradient(circle at 30% 35%, rgba(0,0,0,.18) 0 9px, transparent 10px),
+            radial-gradient(circle at 62% 62%, rgba(0,0,0,.15) 0 14px, transparent 15px),
+            radial-gradient(circle at 70% 28%, rgba(0,0,0,.12) 0 6px, transparent 7px),
+            radial-gradient(circle at 38% 72%, rgba(0,0,0,.12) 0 5px, transparent 6px),
+            radial-gradient(circle at 35% 35%, #f1efe8, #a8a59c 65%, #6f6c65);
+          box-shadow: 0 0 50px rgba(255, 250, 225, .18); }
+  .moon::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; background: rgba(5, 7, 13, .92);
+                 animation: phase 2.6s ease-in-out infinite alternate; }
+  @keyframes phase { from { transform: translateX(-104%); } to { transform: translateX(104%); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loading .msg { font-size: 17px; font-weight: 500; }
+  #loading .sub { color: var(--dim); font-size: 13px; max-width: 420px; text-align: center; }
+  .progress { width: 260px; height: 4px; background: #1d2438; border-radius: 2px; overflow: hidden; }
+  .progress::after { content: ""; display: block; width: 40%; height: 100%; background: linear-gradient(90deg, transparent, var(--accent), transparent);
+                     animation: slide 1.3s ease-in-out infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  #loading.error .moon::after, #loading.error .sat, #loading.error .progress { display: none; }
+  #loading button { background: var(--accent); border: 0; padding: 7px 18px; border-radius: 7px; font: inherit; cursor: pointer; display: none; }
+  #loading.error button { display: inline-block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Moon shape from shading</h1>
+  <span>heights from top-down photos and the sun direction, compared with NASA's elevation model</span>
+</header>
+<main>
+  <nav id="samples"></nav>
+
+  <section id="center">
+    <div class="bar">
+      <div class="seg" id="modes">
+        <button data-mode="real" class="on">Real (NASA)</button>
+        <button data-mode="ours">Reconstruction (ours)</button>
+        <button data-mode="diff">Difference (ours − NASA)</button>
+      </div>
+      <div class="seg method" id="methods" style="display:none">
+        <button data-method="single" class="on">1 photo</button>
+        <button data-method="ps">All photos (photometric stereo)</button>
+      </div>
+    </div>
+    <div id="viewwrap">
+      <canvas id="gl"></canvas>
+      <div id="north">N</div>
+      <div id="legend"><div id="legtitle"></div><div class="grad" id="leggrad"></div><div class="ends"><span id="leglo"></span><span id="leghi"></span></div></div>
+      <div id="hint">drag to turn · wheel to zoom</div>
+    </div>
+    <div class="sliders">
+      <div class="sl"><label>Turn <b id="v_az"></b></label><input type="range" id="az" min="0" max="359" value="200"></div>
+      <div class="sl"><label>Up / down <b id="v_el"></b></label><input type="range" id="el" min="5" max="89" value="35"></div>
+      <div class="sl"><label>Zoom <b id="v_zoom"></b></label><input type="range" id="zoom" min="60" max="250" value="100"></div>
+      <div class="sl"><label>Height × <b id="v_hx"></b></label><input type="range" id="hx" min="25" max="300" value="100"></div>
+    </div>
+  </section>
+
+  <aside id="side">
+    <canvas id="photo" width="600" height="600"></canvas>
+    <div class="phototitle" id="phototitle"></div>
+    <div id="photobox" style="display:none">
+      <input type="range" id="photoslider" min="0" max="0" value="0">
+      <div class="small" id="photolabel"></div>
+    </div>
+    <div id="scores"></div>
+  </aside>
+</main>
+
+<div id="loading">
+  <div class="orbit"><div class="sat"></div><div class="moon"></div></div>
+  <div class="msg" id="lmsg">Loading…</div>
+  <div class="sub" id="lsub"></div>
+  <div class="progress"></div>
+  <button onclick="hideLoading()">Close</button>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const S = { list: [], sid: null, rep: null, mode: "real", method: "single", photo: 0, surf: {}, mesh: null, photos: {} };
+
+/* ---------- server ---------- */
+async function api(url) {
+  const r = await fetch(url);
+  const j = await r.json();
+  if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+  return j;
+}
+let loadingTimer = null;
+function showLoading(msg, sub, delay) {
+  clearTimeout(loadingTimer);
+  loadingTimer = setTimeout(() => {
+    $("#lmsg").textContent = msg; $("#lsub").textContent = sub || "";
+    $("#loading").classList.remove("error"); $("#loading").classList.add("show");
+  }, delay);
+}
+function hideLoading() { clearTimeout(loadingTimer); $("#loading").classList.remove("show", "error"); }
+function showError(e) {
+  clearTimeout(loadingTimer);
+  $("#lmsg").textContent = "Something went wrong"; $("#lsub").textContent = String(e.message || e);
+  $("#loading").classList.add("show", "error");
+}
+async function withLoading(msg, sub, promise, delay = 0) {
+  showLoading(msg, sub, delay);
+  try { const v = await promise; hideLoading(); return v; } catch (e) { showError(e); throw e; }
+}
+
+/* ---------- sample list ---------- */
+async function loadList() {
+  const d = await api("/api/samples");
+  S.list = d.samples;
+  const nav = $("#samples"); nav.innerHTML = "";
+  let group = null;
+  for (const s of S.list) {
+    if (s.group !== group) {
+      group = s.group;
+      const g = document.createElement("div"); g.className = "group"; g.textContent = group; nav.appendChild(g);
+    }
+    const it = document.createElement("div"); it.className = "item"; it.dataset.id = s.id;
+    const kind = s.kind === "stereo" ? `<span class="badge stereo">stereo · ${s.photos} photos</span>` : `<span class="badge">1 photo</span>`;
+    it.innerHTML = `<div class="t">${s.title.replace(" (many photos)", "")}</div><div class="badges">${kind}` +
+                   `<span class="badge done">${s.computed ? "✓ saved" : ""}</span></div>`;
+    it.onclick = () => selectSample(s.id);
+    nav.appendChild(it);
+  }
+  if (d.not_installed) {
+    const n = document.createElement("div"); n.className = "note";
+    n.innerHTML = `${d.not_installed} more samples can be installed:<br><code>python install.py --list</code>`;
+    nav.appendChild(n);
+  }
+  // the address can name a view: #<sample id>/<real|ours|diff>/<single|ps>/<photo number>
+  const [hid, hmode, hmethod, hphoto] = decodeURIComponent(location.hash.slice(1)).split("/");
+  if (["real", "ours", "diff"].includes(hmode)) { S.mode = hmode; setOn("#modes", "mode", S.mode); }
+  if (["single", "ps"].includes(hmethod)) S.method = hmethod;
+  const first = S.list.find(s => s.id === hid) || S.list[0];
+  if (first) selectSample(first.id, hphoto === undefined ? null : +hphoto);
+}
+
+async function selectSample(id, photo = null) {
+  const item = S.list.find(s => s.id === id);
+  const many = item.kind === "stereo";
+  const rep = await withLoading(
+    item.computed ? `Loading ${item.title}…` : `Reconstructing ${item.title}…`,
+    item.computed ? "" : `First time only: computing the heights from the photo${many ? "s (single photo and photometric stereo)" : ""} and saving them to disk.`,
+    api(`/api/report/${id}`), item.computed ? 250 : 0);
+  item.computed = true;
+  document.querySelectorAll(".item").forEach(e => {
+    e.classList.toggle("sel", e.dataset.id === id);
+    if (e.dataset.id === id) e.querySelector(".done").textContent = "✓ saved";
+  });
+  S.sid = id; S.rep = rep; S.surf = {}; S.photos = {};
+  S.photo = photo !== null && photo >= 0 && photo < rep.photos.length ? photo : Math.max(0, rep.photos.findIndex(p => p.default));
+  if (!rep.ps) S.method = "single";
+  $("#methods").style.display = rep.ps ? "" : "none";
+  setOn("#methods", "method", S.method);
+  $("#photobox").style.display = rep.photos.length > 1 ? "" : "none";
+  const sl = $("#photoslider"); sl.max = rep.photos.length - 1; sl.value = S.photo;
+  drawPhoto(S.photo);
+  await update();
+}
+
+/* ---------- which surface / scores ---------- */
+function surfaceName() {
+  if (S.mode === "real") return "real";
+  if (S.method === "ps") return S.mode === "ours" ? "ps" : "psdiff";
+  const p = S.rep.photos[S.photo];
+  return p.default ? S.mode : `photo${S.photo}_${S.mode}`;
+}
+function singleScores() {
+  const p = S.rep.photos[S.photo];
+  if (p.default) return S.rep;
+  return (S.rep.photo_scores || {})[S.photo] || null;
+}
+async function ensurePhotoReconstruction() {
+  // 1-photo mode on a many-photo sample: the reconstruction from the photo on the slider
+  const p = S.rep.photos[S.photo];
+  if (S.method !== "single" || p.default || singleScores()) return;
+  const sc = await withLoading("Reconstructing from this photo…",
+    `sun ${p.incidence.toFixed(0)}° from zenith, azimuth ${p.azimuth.toFixed(0)}°. First time only, then saved.`,
+    api(`/api/photo-scores/${S.sid}/${S.photo}`), 200);
+  (S.rep.photo_scores = S.rep.photo_scores || {})[S.photo] = sc;
+}
+async function getSurface(name) {
+  if (!S.surf[name]) {
+    const m = await api(`/api/surface/${S.sid}/${name}`);
+    const b = atob(m.data), u = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    S.surf[name] = { rows: m.rows, cols: m.cols, px: m.px, z: new Float32Array(u.buffer) };
+  }
+  return S.surf[name];
+}
+async function update() {
+  history.replaceState(null, "", `#${S.sid}/${S.mode}/${S.method}/${S.photo}`);
+  try {
+    if (S.mode !== "real") await ensurePhotoReconstruction();
+    const name = surfaceName();
+    const sid = S.sid;
+    const surf = await withLoading("Loading…", "", getSurface(name), 300);
+    if (sid !== S.sid) return;
+    buildMesh(surf, S.mode === "diff");
+    renderScores();
+  } catch (e) { showError(e); }
+}
+
+/* ---------- photo panel ---------- */
+function drawPhoto(k) {
+  const p = S.rep.photos[k], c = $("#photo"), g = c.getContext("2d");
+  const draw = img => {
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const a = p.azimuth * Math.PI / 180, cx = c.width / 2, cy = c.height / 2, L = c.width * 0.3;
+    const x = cx + L * Math.sin(a), y = cy - L * Math.cos(a);
+    g.strokeStyle = g.fillStyle = "#ffc94d"; g.lineWidth = 7; g.shadowColor = "#000"; g.shadowBlur = 6;
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke();
+    const h = 26, ang = Math.atan2(y - cy, x - cx);
+    g.beginPath(); g.moveTo(x + h * Math.cos(ang), y + h * Math.sin(ang));
+    g.lineTo(x + h * Math.cos(ang + 2.4), y + h * Math.sin(ang + 2.4));
+    g.lineTo(x + h * Math.cos(ang - 2.4), y + h * Math.sin(ang - 2.4)); g.fill();
+    g.font = "bold 30px Segoe UI, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("sun", cx + 1.25 * L * Math.sin(a), cy - 1.25 * L * Math.cos(a)); g.shadowBlur = 0;
+  };
+  let img = S.photos[k];
+  if (!img) {
+    img = new Image(); img.src = `/photo/${S.sid}/photo_${k}.png`; S.photos[k] = img;
+    img.onload = () => { if (+$("#photoslider").value === k || S.rep.photos.length === 1) draw(img); };
+  } else if (img.complete) draw(img);
+  const used = S.rep.ps ? (p.used ? " · used by photometric stereo" : " · not used by photometric stereo") : "";
+  $("#phototitle").textContent = `sun ${p.incidence.toFixed(0)}° from zenith · azimuth ${p.azimuth.toFixed(0)}°${used}`;
+  $("#photolabel").textContent = `photo ${k + 1} of ${S.rep.photos.length}, ordered by sun azimuth` +
+    (S.method === "single" ? " · the reconstruction follows this photo" : "");
+}
+let photoTimer = null;
+$("#photoslider").addEventListener("input", e => {
+  const k = +e.target.value;
+  drawPhoto(k);
+  clearTimeout(photoTimer);
+  photoTimer = setTimeout(() => {           // wait until the slider stops
+    if (S.photo === k) return;
+    S.photo = k;
+    if (S.method === "single") update(); else renderScores();
+  }, 350);
+});
+
+function row(name, v) { return `<div class="row"><span>${name}</span><span>${v}</span></div>`; }
+function scoreBlock(x) {
+  if (!x) return `<div class="small">Not computed yet: choose Reconstruction or Difference to compute it.</div>`;
+  return `<div class="row"><span>height correlation</span><span class="big">${x.corr_aligned.toFixed(2)}</span></div>` +
+    row("shape only", x.corr_shape.toFixed(2)) + row("RMSE (aligned)", x.rmse_aligned_m.toFixed(1) + " m") +
+    row("RMSE (raw)", x.rmse_raw_m.toFixed(1) + " m");
+}
+function renderScores() {
+  const r = S.rep, p = r.photos[S.photo];
+  const km = (r.window[2] * r.px_m / 1000).toFixed(1);
+  let h = `<div class="card"><h3>${r.site}</h3>` + row("window", `${km} km · ${r.px_m.toFixed(0)} m/pixel`) +
+          row("NASA relief (std)", r.nasa_relief_std_m.toFixed(1) + " m") + `</div>`;
+  const sp = r.ps ? r.photos[S.photo] : p;
+  h += `<div class="card ${S.method === "single" ? "on" : ""}"><h3>1 photo (single-image shape from shading)</h3>` +
+       `<div class="small" style="margin-bottom:6px">sun ${sp.incidence.toFixed(0)}° from zenith, azimuth ${sp.azimuth.toFixed(0)}°</div>` +
+       scoreBlock(singleScores()) + `</div>`;
+  if (r.ps) h += `<div class="card stereo ${S.method === "ps" ? "on" : ""}"><h3>All ${r.ps.n_photos} photos (photometric stereo)</h3>` +
+                 scoreBlock(r.ps) + `</div>`;
+  h += `<div class="small" style="margin-top:10px">Height correlation: ours, tilted to NASA's tilt, vs NASA. ` +
+       `Shape only: the tilt is removed from both, so only bumps and craters count. 1 = perfect.</div>`;
+  $("#scores").innerHTML = h;
+}
+
+/* ---------- buttons ---------- */
+function setOn(sel, key, val) { document.querySelectorAll(`${sel} button`).forEach(b => b.classList.toggle("on", b.dataset[key] === val)); }
+document.querySelectorAll("#modes button").forEach(b => b.onclick = () => { S.mode = b.dataset.mode; setOn("#modes", "mode", S.mode); update(); });
+document.querySelectorAll("#methods button").forEach(b => b.onclick = () => {
+  S.method = b.dataset.method; setOn("#methods", "method", S.method); drawPhoto(+$("#photoslider").value); update();
+});
+
+/* ---------- WebGL 3D view (drawn only when something changes) ---------- */
+const canvas = $("#gl");
+const gl = canvas.getContext("webgl", { antialias: true });
+const VS = `attribute vec3 p; attribute vec3 n; attribute vec3 c; uniform mat4 M; varying vec3 vn; varying vec3 vc;
+            void main() { gl_Position = M * vec4(p, 1.0); vn = n; vc = c; }`;
+const FS = `precision mediump float; varying vec3 vn; varying vec3 vc; uniform vec3 L; uniform float lit;
+            void main() { float d = max(dot(normalize(vn), L), 0.0);
+                          gl_FragColor = vec4(lit > 0.5 ? vc * (0.38 + 0.72 * d) : vc, 1.0); }`;
+function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog); gl.useProgram(prog);
+const loc = { p: gl.getAttribLocation(prog, "p"), n: gl.getAttribLocation(prog, "n"), c: gl.getAttribLocation(prog, "c"),
+              M: gl.getUniformLocation(prog, "M"), L: gl.getUniformLocation(prog, "L"), lit: gl.getUniformLocation(prog, "lit") };
+gl.enable(gl.DEPTH_TEST);
+const LIGHT = norm([-0.5, 0.5, 0.707]);   // fixed light from the north-west, like a shaded relief map
+
+// colour maps: [position, r, g, b]
+const TERRAIN = [[0, .20, .22, .60], [.15, .05, .55, .95], [.28, .10, .75, .45], [.5, .95, .93, .55], [.75, .55, .40, .32], [1, .98, .98, .98]];
+const COOLWARM = [[0, .23, .30, .75], [.5, .87, .87, .87], [1, .71, .02, .15]];
+function cmap(stops, t) {
+  t = Math.min(1, Math.max(0, t));
+  for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) {
+    const a = stops[i - 1], b = stops[i], f = (t - a[0]) / (b[0] - a[0]);
+    return [a[1] + f * (b[1] - a[1]), a[2] + f * (b[2] - a[2]), a[3] + f * (b[3] - a[3])];
+  }
+  return stops[stops.length - 1].slice(1);
+}
+function gradientCSS(stops) { return "linear-gradient(90deg," + stops.map(s => `rgb(${s[1] * 255},${s[2] * 255},${s[3] * 255}) ${s[0] * 100}%`).join(",") + ")"; }
+
+function buffer(data, target = gl.ARRAY_BUFFER) { const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW); return b; }
+function freeMesh() {
+  if (!S.mesh) return;
+  for (const g of [S.mesh.surface, S.mesh.box]) for (const b of [g.p, g.n, g.c, g.i]) if (b) gl.deleteBuffer(b);
+}
+
+function buildMesh(surf, isDiff) {
+  const { rows, cols, z } = surf, sc = S.rep.scale;
+  const hx = +$("#hx").value / 100;
+  const s = 2 / (Math.max(rows, cols) - 1);              // horizontal: the longer side spans 2 units
+  const H = 0.5 * hx;                                     // vertical: NASA's height range spans H units
+  const range = Math.max(sc.zlim[1] - sc.zlim[0], 1e-6), mid = (sc.zlim[0] + sc.zlim[1]) / 2, k = H / range;
+  const n = rows * cols, P = new Float32Array(3 * n), N = new Float32Array(3 * n), C = new Float32Array(3 * n);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const i = r * cols + c; let v = z[i]; if (!isFinite(v)) v = isDiff ? 0 : mid;
+    P[3 * i] = (c - (cols - 1) / 2) * s; P[3 * i + 1] = ((rows - 1) / 2 - r) * s;   // x = east, y = north
+    P[3 * i + 2] = isDiff ? v * k : (v - mid) * k;
+    const col = isDiff ? cmap(COOLWARM, 0.5 + 0.5 * v / sc.clim) : cmap(TERRAIN, (v - sc.zlim[0]) / range);
+    C.set(col, 3 * i);
+  }
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const i = r * cols + c;
+    const zl = P[3 * (r * cols + Math.max(c - 1, 0)) + 2], zr = P[3 * (r * cols + Math.min(c + 1, cols - 1)) + 2];
+    const zu = P[3 * (Math.max(r - 1, 0) * cols + c) + 2], zd = P[3 * (Math.min(r + 1, rows - 1) * cols + c) + 2];
+    const dx = (zr - zl) / (s * (Math.min(c + 1, cols - 1) - Math.max(c - 1, 0)));
+    const dy = (zu - zd) / (s * (Math.min(r + 1, rows - 1) - Math.max(r - 1, 0)));   // row up = north
+    const v = norm([-dx, -dy, 1]); N[3 * i] = v[0]; N[3 * i + 1] = v[1]; N[3 * i + 2] = v[2];
+  }
+  const I = new Uint16Array(6 * (rows - 1) * (cols - 1)); let t = 0;
+  for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++) {
+    const i = r * cols + c;
+    I[t++] = i; I[t++] = i + cols; I[t++] = i + 1; I[t++] = i + 1; I[t++] = i + cols; I[t++] = i + cols + 1;
+  }
+  // box outline: the shared height range, so every mode is drawn on the same vertical scale
+  const X = (cols - 1) / 2 * s, Y = (rows - 1) / 2 * s, z0 = -H / 2, z1 = H / 2;
+  const corners = [[-X, -Y], [X, -Y], [X, Y], [-X, Y]], bp = [];
+  for (let j = 0; j < 4; j++) {
+    const a = corners[j], b = corners[(j + 1) % 4];
+    bp.push(a[0], a[1], z0, b[0], b[1], z0, a[0], a[1], z1, b[0], b[1], z1, a[0], a[1], z0, a[0], a[1], z1);
+  }
+  const bn = new Float32Array(bp.length).map((_, i) => i % 3 === 2 ? 1 : 0);
+  const bc = new Float32Array(bp.length).fill(0.35);
+  freeMesh();
+  S.mesh = {
+    surface: { p: buffer(P), n: buffer(N), c: buffer(C), i: buffer(I, gl.ELEMENT_ARRAY_BUFFER), count: I.length },
+    box: { p: buffer(new Float32Array(bp)), n: buffer(bn), c: buffer(bc), count: bp.length / 3 },
+    north: [0, Y + 0.14, z0], isDiff,
+  };
+  // legend + scale text
+  const W_m = (Math.max(rows, cols) - 1) * surf.px;
+  const exag = (W_m / 2) / (range / H);
+  $("#v_hx").textContent = `${hx.toFixed(2)}  (vertical ×${exag.toFixed(1)})`;
+  $("#legtitle").textContent = isDiff ? "ours − NASA (m) · red = ours too high" : "height (m, relative)";
+  $("#leggrad").style.background = gradientCSS(isDiff ? COOLWARM : TERRAIN);
+  $("#leglo").textContent = isDiff ? (-sc.clim).toFixed(0) : (sc.zlim[0]).toFixed(0);
+  $("#leghi").textContent = isDiff ? "+" + sc.clim.toFixed(0) : "+" + (sc.zlim[1]).toFixed(0);
+  S.lastSurf = surf;
+  requestDraw();
+}
+
+function bind(g) {
+  for (const [a, b] of [[loc.p, g.p], [loc.n, g.n], [loc.c, g.c]]) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 0, 0);
+  }
+}
+let drawPending = false;
+function requestDraw() { if (!drawPending) { drawPending = true; requestAnimationFrame(() => { drawPending = false; draw(); }); } }
+function draw() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);   // capped: fewer pixels = less work
+  const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0.027, 0.039, 0.07, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const az = +$("#az").value, el = +$("#el").value, zoom = +$("#zoom").value / 100;
+  $("#v_az").textContent = `from ${compass(az)} (${az}°)`; $("#v_el").textContent = `${el}°`; $("#v_zoom").textContent = `${zoom.toFixed(1)}×`;
+  if (!S.mesh) return;
+  const a = az * Math.PI / 180, e = el * Math.PI / 180, d = 4.4 / zoom;
+  const eye = [d * Math.cos(e) * Math.sin(a), d * Math.cos(e) * Math.cos(a), d * Math.sin(e)];
+  const M = mul(perspective(0.6, w / h, 0.05, 50), lookAt(eye, [0, 0, 0], [0, 0, 1]));
+  gl.uniformMatrix4fv(loc.M, false, M); gl.uniform3fv(loc.L, LIGHT);
+  gl.uniform1f(loc.lit, 1); bind(S.mesh.surface);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, S.mesh.surface.i);
+  gl.drawElements(gl.TRIANGLES, S.mesh.surface.count, gl.UNSIGNED_SHORT, 0);
+  gl.uniform1f(loc.lit, 0); bind(S.mesh.box); gl.drawArrays(gl.LINES, 0, S.mesh.box.count);
+  const q = project(M, S.mesh.north), lab = $("#north");          // "N" label next to the north edge
+  lab.style.left = (q[0] * canvas.clientWidth) + "px"; lab.style.top = (q[1] * canvas.clientHeight) + "px";
+}
+function compass(az) { return ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][Math.round(az / 45) % 8]; }
+
+// small matrix helpers (column-major, as WebGL expects)
+function norm(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function perspective(fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+  return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]);
+}
+function lookAt(eye, at, up) {
+  const z = norm([eye[0] - at[0], eye[1] - at[1], eye[2] - at[2]]), x = norm(cross(up, z)), y = cross(z, x);
+  return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]);
+}
+function mul(a, b) {
+  const o = new Float32Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+    let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s;
+  }
+  return o;
+}
+function project(M, p) {
+  const v = [0, 0, 0, 0];
+  for (let r = 0; r < 4; r++) v[r] = M[r] * p[0] + M[4 + r] * p[1] + M[8 + r] * p[2] + M[12 + r];
+  return [(v[0] / v[3] + 1) / 2, (1 - v[1] / v[3]) / 2];
+}
+
+/* ---------- view controls ---------- */
+for (const id of ["az", "el", "zoom"]) $("#" + id).addEventListener("input", requestDraw);
+$("#hx").addEventListener("input", () => { if (S.lastSurf) buildMesh(S.lastSurf, S.mesh.isDiff); });
+let drag = null;
+canvas.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointerup", () => drag = null);
+canvas.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const az = $("#az"), el = $("#el");
+  az.value = ((+az.value - (e.clientX - drag[0]) * 0.4) % 360 + 360) % 360;
+  el.value = Math.min(89, Math.max(5, +el.value + (e.clientY - drag[1]) * 0.3));
+  drag = [e.clientX, e.clientY]; requestDraw();
+});
+canvas.addEventListener("wheel", e => {
+  e.preventDefault(); const z = $("#zoom"); z.value = Math.min(250, Math.max(60, +z.value - e.deltaY * 0.1)); requestDraw();
+}, { passive: false });
+window.addEventListener("resize", requestDraw);
+
+if (!gl) showError(new Error("This browser cannot draw 3D (WebGL is off). Try Chrome, Edge or Firefox."));
+else loadList().catch(showError);
+</script>
+</body>
+</html>
