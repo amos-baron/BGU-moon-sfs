@@ -28,7 +28,7 @@ src/moonsfs/        geometry, reflectance (Lambert, R(p,q)), sfs (single image),
                     pool (photo catalogue + sun angles), pipeline (compare + figures), viz, io, metrics,
                     photometric_stereo, craters, strips [TODO M4], synthetic (test terrain)
 scripts/app.py      the app (Tk window; --all builds everything headless)
-install.py          packages + chosen data (presets minimal / full / custom by terrain and examples)
+install.py          packages + chosen data (presets minimal / stereo / full / custom by terrain and examples)
 tests/              pytest; test_strips.py = acceptance tests for M4 (skip until implemented)
 docs/               PLAN, SOURCES, DATA_GUIDE, COURSE_MAPPING, img/
 data/raw/           fetched data windows, data/raw/<site>/r<row>_c<col>/  (git-ignored)
@@ -37,7 +37,7 @@ results/app/<id>/   cached views + report.json per pool photo (git-ignored)
 
 ## Commands
 ```bash
-python install.py [minimal|full|custom ...]  # packages + data windows from NASA (see README)
+python install.py [minimal|stereo|full|custom ...]  # packages + data windows from NASA (see README)
 pytest -q                                   # must stay green
 python scripts/app.py                       # the app
 python scripts/app.py --all [--rebuild]     # build all pool photos, print score table

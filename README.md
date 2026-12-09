@@ -17,12 +17,14 @@ python scripts/app.py
 | Command | What you get | Time |
 |---|---|---|
 | `python install.py minimal` | 1 single-photo sample (Rolling terrain) | ~1 min |
+| `python install.py stereo` | 1 spot with all its 23 NASA photos (Olcott A): photometric stereo | ~20 min |
 | `python install.py full` | all 10 samples: 8 single-photo (Aristarchus) + 2 many-photo (Olcott) | ~50 min |
 | `python install.py custom --terrains olcott --examples 1` | pick terrains and how many examples of each | depends |
 | `python install.py custom --terrains 2 --examples aristarchus=3 olcott=1` | per-terrain counts | ~25 min |
 
 Run `python install.py` with no arguments for a menu, or `python install.py --list` to see what's
-installed. Re-running is safe: finished samples are kept, interrupted ones resume.
+installed. Re-running is safe: finished samples are kept, interrupted ones resume. If NASA's
+server says "too many requests" (HTTP 429), the installer waits and retries by itself.
 
 The app has three parts:
 - **Left:** the samples, the selected photo (with the sun direction) and the scores.

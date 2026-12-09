@@ -5,6 +5,7 @@ data/raw/. Choose how much:
 
     python install.py                       # interactive menu
     python install.py minimal               # 1 sample (single photo): about 1 minute
+    python install.py stereo                # 1 spot with all its 23 photos (photometric stereo): ~20 min
     python install.py full                  # everything: 8 single-photo + 2 many-photo samples, ~50 min
     python install.py custom --terrains olcott --examples 1
     python install.py custom --terrains 2 --examples aristarchus=3 olcott=1
@@ -76,11 +77,13 @@ def menu(pool):
     print("  1) minimal  1 single-photo sample (Rolling terrain): about 1 minute")
     print(f"  2) full     all {sum(len(v) for v in by.values())} samples: "
           + ", ".join(f"{len(v)} {t}" for t, v in by.items()) + "  (~50 min, mostly the many-photo ones)")
-    print("  3) custom   choose terrains and how many examples of each")
+    print("  4) custom   choose terrains and how many examples of each")
     choice = ask("\nChoice", "1")
     if choice == "1":
         return pool.select_samples("minimal")
     if choice == "2":
+        return pool.select_samples("stereo")
+    if choice == "3":
         return pool.select_samples("full")
     print()
     names = list(by)
@@ -104,7 +107,7 @@ def show_list(pool):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("preset", nargs="?", choices=["minimal", "full", "custom"])
+    ap.add_argument("preset", nargs="?", choices=["minimal", "stereo", "full", "custom"])
     ap.add_argument("--terrains", nargs="+")
     ap.add_argument("--examples", nargs="+")
     ap.add_argument("--no-pip", action="store_true")

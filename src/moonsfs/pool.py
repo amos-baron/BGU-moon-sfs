@@ -24,6 +24,7 @@ We use ONLY band 1 (I/F) and each photo's average sun angles from the LROC site 
 (per-pixel angles) were computed by NASA from the DTM itself, so using them would leak the answer.
 """
 import os
+import time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from .geometry import sun_vector
@@ -118,11 +119,14 @@ def samples_by_terrain():
 
 
 def select_samples(preset, terrains=None, counts=None):
-    """Samples to install. preset: "minimal" (the first single-photo sample), "full" (all), or
-    "custom" with terrains (list of names) and counts ({terrain: number of examples})."""
+    """Samples to install. preset: "minimal" (the first single-photo sample), "stereo" (the first
+    many-photo sample: one spot, all its photos), "full" (all), or "custom" with terrains (list of
+    names) and counts ({terrain: number of examples})."""
     by = samples_by_terrain()
     if preset == "minimal":
         return by["aristarchus"][:1]
+    if preset == "stereo":
+        return by["olcott"][:1]
     if preset == "full":
         return list(POOL)
     if preset != "custom":
@@ -200,6 +204,27 @@ def _save_dtm(d, Z, grid):
           crs=str(grid["crs"]))
 
 
+def _retry(f, *args, tries=4):
+    """Call f; if NASA's server answers 429 ("too many requests"), wait 1, 2, 3 min and try again.
+    NOT course material (network plumbing)."""
+    for attempt in range(tries):
+        try:
+            return f(*args)
+        except Exception as e:
+            if "429" not in str(e) or attempt == tries - 1:
+                raise
+            time.sleep(60 * (attempt + 1))
+
+
+def _cached_grid(path):
+    """The grid of a cached dtm.npz (to resume a fetch without reading the DTM again)."""
+    from rasterio.crs import CRS
+    from affine import Affine
+    with np.load(path) as f:
+        return f["Z"], {"crs": CRS.from_string(str(f["crs"])), "transform": Affine(*f["transform"]),
+                        "px": float(f["px"]), "shape": f["Z"].shape}
+
+
 def fetch(sample, root=".", workers=4, log=print):
     """Read the sample's DTM window and photo window(s) and cache them in data/raw/<site>/r<row>_c<col>/.
     Multi-photo samples: every photo is resampled onto the DTM's 5 m grid; resumes, skipping photos
@@ -211,8 +236,8 @@ def fetch(sample, root=".", workers=4, log=print):
         local = _local_full_files(src, root)
         dtm = os.path.join(root, src["local_dtm"]) if local else src["dtm"]
         img = os.path.join(root, src["local_image"]) if local else src["image"]
-        Z, grid = read_window_meta(dtm, sample["window"])
-        I, _ = read_window_meta(img, sample["window"])          # orthoimage: same grid as the DTM
+        Z, grid = _retry(read_window_meta, dtm, sample["window"])
+        I, _ = _retry(read_window_meta, img, sample["window"])          # orthoimage: same grid as the DTM
         tmp = os.path.join(d, "image.tmp.npy")
         np.save(tmp, I.astype(np.float32))
         _save_dtm(d, Z, grid)
@@ -220,15 +245,18 @@ def fetch(sample, root=".", workers=4, log=print):
         log(f"  {sample['title']}: done")
         return True
 
-    Z, grid = read_window_meta(src["dtm"], sample["window"])
-    _save_dtm(d, Z, grid)
+    try:
+        Z, grid = _cached_grid(os.path.join(d, "dtm.npz"))
+    except (OSError, KeyError, ValueError):
+        Z, grid = _retry(read_window_meta, src["dtm"], sample["window"])
+        _save_dtm(d, Z, grid)
     todo = [ph for ph in src["photos"] if not os.path.exists(os.path.join(d, ph[0] + ".npy"))]
     log(f"  {sample['title']}: DTM window read. {len(src['photos']) - len(todo)} photos cached, "
         f"{len(todo)} to fetch...")
 
     def one(ph):
         try:
-            a = read_onto_grid(src["photo"].format(ph[0]), grid)
+            a = _retry(read_onto_grid, src["photo"].format(ph[0]), grid)
         except Exception as e:                       # network trouble: skip, a re-run resumes
             return ph[0], f"FAILED ({e.__class__.__name__}: {e}); run again to retry"
         tmp = os.path.join(d, ph[0] + ".tmp.npy")

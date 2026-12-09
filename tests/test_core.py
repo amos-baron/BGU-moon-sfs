@@ -179,10 +179,36 @@ def test_select_samples_presets():
     by = pool.samples_by_terrain()
     assert [s["id"] for s in pool.select_samples("minimal")] == [by["aristarchus"][0]["id"]]
     assert len(pool.select_samples("full")) == len(pool.POOL)
+    st = pool.select_samples("stereo")
+    assert len(st) == 1 and pool.is_multi(st[0])
     sel = pool.select_samples("custom", ["aristarchus", "olcott"], {"aristarchus": 3, "olcott": 1})
     assert [pool.terrain(s) for s in sel] == ["aristarchus"] * 3 + ["olcott"]
     with pytest.raises(ValueError):
         pool.select_samples("custom", ["olcott"], {"olcott": 99})
+
+
+def test_fetch_resume_reuses_cached_dtm_grid(tmp_path):
+    from rasterio.crs import CRS
+    from affine import Affine
+    Z = np.arange(12, dtype=np.float32).reshape(3, 4)
+    grid = {"crs": CRS.from_epsg(4326), "transform": Affine(5, 0, 100, 0, -5, 200), "px": 5.0, "shape": Z.shape}
+    pool._save_dtm(str(tmp_path), Z, grid)
+    Z2, g2 = pool._cached_grid(str(tmp_path / "dtm.npz"))
+    assert np.array_equal(Z, Z2) and g2["transform"] == grid["transform"]
+    assert g2["crs"] == grid["crs"] and g2["shape"] == (3, 4) and g2["px"] == 5.0
+
+
+def test_retry_on_rate_limit(monkeypatch):
+    monkeypatch.setattr(pool.time, "sleep", lambda s: None)
+    calls = []
+    def flaky():
+        calls.append(1)
+        if len(calls) < 3:
+            raise OSError("HTTP response code: 429")
+        return "ok"
+    assert pool._retry(flaky) == "ok" and len(calls) == 3
+    with pytest.raises(OSError):
+        pool._retry(lambda: (_ for _ in ()).throw(OSError("HTTP response code: 404")))
 
 
 def test_install_argument_parsing():
