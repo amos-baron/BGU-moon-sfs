@@ -18,7 +18,8 @@ python scripts/app.py
 |---|---|---|
 | `python install.py minimal` | 1 single-photo sample (Rolling terrain) | ~1 min |
 | `python install.py stereo` | 1 spot with all its 23 NASA photos (Olcott A): photometric stereo | ~20 min |
-| `python install.py full` | all 14 samples: 8 single-photo (Aristarchus) + 6 many-photo (Olcott A/B, Apollo 11, 15, 16, 17) | ~2 h |
+| `python install.py full` | all 20 samples: 14 single-photo (Aristarchus, Rima Hyginus) + 6 many-photo (Olcott A/B, Apollo 11, 15, 16, 17) | ~2 h |
+| `python install.py custom --terrains hyginus --examples 6` | the 6 Rima Hyginus samples (rille, caldera) | ~1 min |
 | `python install.py custom --terrains olcott --examples 1` | pick terrains and how many examples of each | depends |
 | `python install.py custom --terrains 2 --examples aristarchus=3 olcott=1` | per-terrain counts | ~25 min |
 
@@ -69,6 +70,20 @@ Two scores per photo:
 
 Photometric stereo is not always better than the best single photo, and it is sensitive to which
 photos are used. Apollo 11, 15 and 16 are in the pool but not evaluated yet.
+
+## Results, Rima Hyginus (one photo, M1114121068, sun from the west at incidence 42°)
+| Sample | App score | Shape only | RMSE | Relief (std) |
+|---|---|---|---|---|
+| Rille, west branch | 0.97 | 0.76 | 50 m | 209 m |
+| Rille, north-east branch | 0.96 | 0.84 | 41 m | 141 m |
+| Caldera wall (south) | 0.88 | 0.04 | 83 m | 172 m |
+| Caldera floor | 0.67 | 0.45 | 11 m | 13 m |
+| Crater on the plain (south) | 0.52 | 0.52 | 37 m | 40 m |
+| Small craters (north plain) | 0.42 | 0.37 | 13 m | 9 m |
+
+The rille works well. The caldera wall fails on shape: the wall is made of bright material, so
+brightness there is albedo, not slope (a render of NASA's heights with the same sun correlates −0.26
+with the photo there, against +0.56 to +0.81 in the other windows).
 
 See `docs/PLAN.md` → Results log.
 

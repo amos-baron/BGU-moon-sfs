@@ -9,7 +9,14 @@ downloaded. Terrains:
 - **aristarchus**: single-photo samples. Each is a window of `NAC_DTM_ARISTARCH12.TIF` (heights)
   and its orthoimage `NAC_DTM_ARISTARCH12_M1243998049_5M.IMG` (the photo on the same 5 m grid,
   uint16 scaled to I/F). Pixel [r, c] in both is the same spot. About 1 min per sample.
-- **olcott**: many-photo samples (below). About 20 min per sample.
+- **hyginus**: single-photo samples from `NAC_DTM_HYGINUS.TIF` (Hyginus caldera and Rima Hyginus)
+  and its orthoimage `NAC_DTM_HYGINUS_M1114121068_5M.IMG` (int16, no-data −32768). Sun angles from
+  the LROC page of M1114121068 (sub-solar point 1.52N 324.87E). About 10 s per sample.
+- **olcott**, **apollo11/15sivb/16/17**: many-photo samples (below). 15–30 min per sample.
+
+NASA's PDS server (`pds.lroc.im-ldi.com`) now redirects every file to `pds.mcp.nasa.gov`; GDAL
+follows the redirect, so nothing needs changing. Directory listings no longer work there; find a
+DTM's files on its LROC page (`https://wms.lroc.asu.edu/lroc/view_rdr/NAC_DTM_<NAME>`).
 
 Optional: if you already have the full ARISTARCH12 files (~250 MB) in `data/raw/`, they are used
 instead of the server (faster):

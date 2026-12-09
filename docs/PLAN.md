@@ -47,6 +47,28 @@ Also in the library, course material, not in the app: crater detection
 | Cross-sun slopes invisible | upper bound measured (≈ 0.77 corr with perfect along-sun slopes); strips (M4) could help |
 
 ## Results log
+
+**Rima Hyginus, single photo (2026-12-09).** NASA DTM `NAC_DTM_HYGINUS` (5 m, 8173×2321 px, covers
+Hyginus caldera and both rille branches) with its orthophoto M1114121068 (incidence 41.6°, sun from the
+west, az ≈ 263°, emission 17°, phase 59°). The stereo partner M1114135273 has the same sun (phase 26°)
+and is not used. Six 2 km windows picked by eye on a decimated preview, before any scoring. Sun check
+(Lambert render of the DTM vs photo, both blurred σ 3 px): +0.56..+0.81 in five windows, −0.75..−0.92
+with azimuth + 180°.
+
+| Window | app score | shape only | RMSE | relief std | render vs photo |
+|---|---|---|---|---|---|
+| Rille, west branch | 0.97 | 0.76 | 49.7 m | 209 m | +0.72 |
+| Rille, north-east branch | 0.96 | 0.84 | 41.0 m | 141 m | +0.81 |
+| Caldera wall (south) | 0.88 | 0.04 | 82.8 m | 172 m | −0.26 |
+| Caldera floor | 0.67 | 0.45 | 10.5 m | 13 m | +0.70 |
+| Crater on the plain (south) | 0.52 | 0.52 | 36.5 m | 40 m | +0.56 |
+| Small craters (north plain) | 0.42 | 0.37 | 12.5 m | 9 m | +0.70 |
+
+- The rille (deep, sun across it) is reconstructed well.
+- The caldera wall fails: even NASA's true heights rendered with the right sun do not match the photo
+  there (−0.26), so brightness is albedo (the bright wall material), not slope. Same failure as the
+  "Fresh bright crater" sample.
+- Low-relief windows score lower, as on Aristarchus (noise and albedo are large relative to the slopes).
 **More photometric sites: Apollo 17 (2026-12-09).** Of the 12 LROC NAC_PHO sites, 5 pass the photo rule
 (full coverage, incidence 20–55°, emission < 25°, suns from both morning and afternoon): Apollo 16, Apollo 11,
 Apollo 17, the Apollo 15 S-IVB impact site and the March 17 impact (60 photo files, skipped for now). King

@@ -13,8 +13,8 @@ Every sample is fetched as a WINDOW (`fetch`), read straight from NASA's server,
 downloaded: `python install.py` chooses what to fetch. Single-photo samples read from the full local
 files instead if they are in data/raw/ (the older manual download), which is faster.
 
-Terrains (`terrain` key) group the samples: "aristarchus" (single photo, 8 windows) and "olcott"
-(many photos, photometric stereo, 2 windows).
+Terrains (`terrain` key) group the samples: single photo "aristarchus" (8 windows) and "hyginus"
+(Rima Hyginus, 6 windows); many photos (photometric stereo) "olcott" (2 windows) and four Apollo sites.
 
 Multi-photo samples (kind="multi") come from an LROC NAC_PHO photometric site: many photos of one
 spot under different suns, all controlled to a NASA DTM. They feed photometric stereo. The files are
@@ -46,6 +46,20 @@ SOURCES = {
         sub_solar_lat=-0.57, sub_solar_lon=0.51,           # degrees, from the LROC image page
         proj_center_lat=27.0, proj_center_lon=180.0,       # equirectangular projection (label)
         info_url="https://wms.lroc.asu.edu/lroc/view_lroc/LRO-L-LROC-2-EDR-V1.0/M1243998049LE",
+    ),
+    "M1114121068": dict(
+        kind="single", terrain="hyginus",
+        site="HYGINUS (Hyginus caldera and Rima Hyginus, 7.9N 6.2E)",
+        dtm=PDS + "NAC_DTM/HYGINUS/NAC_DTM_HYGINUS.TIF",
+        image=PDS + "NAC_DTM/HYGINUS/NAC_DTM_HYGINUS_M1114121068_5M.IMG",
+        local_dtm="data/raw/NAC_DTM_HYGINUS.TIF",
+        local_image="data/raw/NAC_DTM_HYGINUS_M1114121068_5M.IMG",
+        cache="data/raw/HYGINUS",
+        # LROC image page: incidence 41.6, emission 17.4, phase 58.9 (the stereo partner M1114135273 has
+        # the same sun, phase 26: less shading contrast, so not used)
+        sub_solar_lat=1.52, sub_solar_lon=324.87,
+        proj_center_lat=8.0, proj_center_lon=180.0,
+        info_url="https://wms.lroc.asu.edu/lroc/view_lroc/LRO-L-LROC-2-EDR-V1.0/M1114121068LE",
     ),
     "E186N1213": dict(
         kind="multi", terrain="olcott",
@@ -223,6 +237,7 @@ TERRAINS = {
     "apollo17": "Apollo 17 valley (Taurus-Littrow): 14 shots (17 photo files), photometric stereo, ~17 min",
     "apollo15sivb": "Apollo 15 rocket-stage impact site (mare): 17 shots (31 photo files), photometric stereo, ~31 min",
     "apollo11": "Apollo 11 landing site (flat mare): 19 shots (21 photo files), photometric stereo, ~21 min",
+    "hyginus": "Rima Hyginus: collapse caldera and rille, 1 photo per sample (single-image SFS), ~1 min per sample",
 }
 
 # window = (row0, col0, height, width) in DTM pixels (5 m, or 2-3 m for some sites).
@@ -247,6 +262,13 @@ POOL = [
     dict(id="apollo17", title="Apollo 17 (massif edge) (many photos)", source="E199N0308", window=(6500, 1292, 500, 500), single=None),
     dict(id="apollo15sivb", title="Apollo 15 S-IVB impact (mare) (many photos)", source="E009S3481", window=(3200, 616, 400, 400), single=None),
     dict(id="apollo11", title="Apollo 11 (flat mare) (many photos)", source="E010N0230", window=(13000, 537, 500, 500), single=None),
+    # Rima Hyginus (one photo, afternoon sun from the west). Windows picked by eye on a decimated preview.
+    dict(id="hyginus-rille-west",   title="Rille, west branch",          source="M1114121068", window=(4150, 60, 400, 400)),
+    dict(id="hyginus-rille-ne",     title="Rille, north-east branch",    source="M1114121068", window=(3450, 1650, 400, 400)),
+    dict(id="hyginus-caldera-wall", title="Caldera wall (south)",        source="M1114121068", window=(5250, 1150, 400, 400)),
+    dict(id="hyginus-floor",        title="Caldera floor",               source="M1114121068", window=(4500, 900, 400, 400)),
+    dict(id="hyginus-plain-crater", title="Crater on the plain (south)", source="M1114121068", window=(6450, 650, 400, 400)),
+    dict(id="hyginus-north",        title="Small craters (north plain)", source="M1114121068", window=(1350, 1550, 400, 400)),
 ]
 
 # Which photos photometric stereo uses (multi-photo samples). Rule fixed on window A, then tested

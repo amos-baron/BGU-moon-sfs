@@ -119,6 +119,12 @@ def test_sun_from_subsolar():
     assert np.isclose(inc, 90) and np.isclose(az, 90)
     # LROC lists incidence 54.42 deg for M1243998049 (centre 26.71N 311.54E)
     assert abs(pool.sun_from_subsolar(26.71, 311.54, -0.57, 0.51)[0] - 54.42) < 0.05
+    # every single-photo source: LROC's incidence at the image centre, sun from the right side
+    for pid, lat, lon, inc_lroc, west in [("M1243998049", 26.71, 311.54, 54.42, False),
+                                          ("M1114121068", 7.88, 6.16, 41.62, True)]:
+        s = pool.SOURCES[pid]
+        inc, az = pool.sun_from_subsolar(lat, lon, s["sub_solar_lat"], s["sub_solar_lon"])
+        assert abs(inc - inc_lroc) < 0.1 and (180 < az < 360) == west
 
 
 def test_pipeline_caches_surfaces(terrain, tmp_path):

@@ -57,6 +57,8 @@ python scripts/app.py --only single|stereo  # only one kind of sample
 
 ## Current status (update this when it changes)
 - App ✅: 8 pool photos from ARISTARCH12 (one NAC image, sun inc 54.4°, az 112°, verified).
+- Rima Hyginus ✅ (NAC_DTM_HYGINUS, one photo M1114121068, inc 41.6°, az 263°, verified): 6 windows.
+  Rille 0.97/0.76 and 0.96/0.84 (app/shape); caldera wall 0.88/0.04 (bright wall = albedo, not slope).
   Median over 74 windows: app score 0.91, shape-only 0.64. The user prefers the app score as the headline; show both.
 - Library: photometric stereo ✅ (synthetic test), crater detection (works on synthetic, fails on real terrain),
   characteristic strips **TODO** (M4).
