@@ -59,6 +59,19 @@ def compare_multi(images, lights, Z_true, px):
     return Zt, Za, diff, rep
 
 
+def photo_slider(data, out_dir):
+    """Multi-photo samples: save every photo used by photometric stereo as slider_<k>.png, ordered
+    by sun azimuth (so a slider sweeps the sun around), and return their descriptions."""
+    order = sorted(range(len(data["photo_ids"])), key=lambda k: data["photo_angles"][k][1])
+    out = []
+    for n, k in enumerate(order):
+        inc, az = data["photo_angles"][k]
+        viz.photo(data["images"][k], inc, az, os.path.join(out_dir, f"slider_{n}.png"),
+                  title=f"{data['photo_ids'][k]}: sun {inc:.0f}° from zenith, az {az:.0f}°")
+        out.append(dict(id=data["photo_ids"][k], incidence=inc, azimuth=az))
+    return out
+
+
 def run_sample(sample, data, out_dir):
     """data = pool.load(sample). Writes photo.png, real_k.png, ours_k.png, diff_k.png and
     report.json into out_dir. Multi-photo samples also get ps_k.png / psdiff_k.png (photometric
@@ -84,6 +97,7 @@ def run_sample(sample, data, out_dir):
     m = max(max(np.abs(d).max() for d in diffs), 1e-6)  # same colour scale for both differences
     viz.surface_views(diff, data["px"], os.path.join(out_dir, "diff"), (-half, half), cmap="coolwarm", clim=(-m, m))
     if multi:
+        rep["ps"]["slider"] = photo_slider(data, out_dir)
         viz.surface_views(Zp, data["px"], os.path.join(out_dir, "ps"), zlim)
         viz.surface_views(diffp, data["px"], os.path.join(out_dir, "psdiff"), (-half, half), cmap="coolwarm", clim=(-m, m))
     with open(os.path.join(out_dir, "report.json"), "w") as f:

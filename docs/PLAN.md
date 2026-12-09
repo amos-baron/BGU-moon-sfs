@@ -44,7 +44,30 @@ Also in the library, course material, not in the app: photometric stereo [p.157]
 | Cross-sun slopes invisible | upper bound measured (≈ 0.77 corr with perfect along-sun slopes); strips (M4) could help |
 
 ## Results log
-**Photometric stereo on real photos (2026-12-09).** Olcott highlands, NAC_PHO_E186N1213, window rows 6250,
+**Photometric stereo: photo rule and a second window (2026-12-09).** The left and right halves of
+the NAC camera (photo ids ending L / R) are the same shot, so they are now merged into one photo.
+With merged halves, adding shots with incidence ~60° made window A much worse, so the earlier 0.97
+(11 single halves) was partly luck. Rule fixed **before** fetching window B: shots covering the
+whole window (< 2% missing) with incidence ≤ 55°. Window B = rows 5450, cols 1450, 400×400 (2 km),
+NASA relief std 68.5 m. NASA's server rate-limited the fetch (HTTP 429); the installer now waits and retries.
+
+| Window | method | shots (morning) | cond(L) | app score | shape only | RMSE (aligned) |
+|---|---|---|---|---|---|---|
+| A | 1 photo | 1 | — | 0.90 | 0.64 | 28.1 m |
+| A | **PS, rule (incidence ≤ 55°)** | 9 (5) | 48.1 | **0.95** | **0.83** | **19.9 m** |
+| A | PS, all full-coverage shots | 15 (8) | 45.4 | 0.70 | −0.07 | 49.4 m |
+| A | PS, incidence ≤ 50° | 7 (5) | 103 | 0.38 | 0.10 | 129 m |
+| B | 1 photo | 1 | — | 0.92 | 0.13 | 27.8 m |
+| B | **PS, rule (incidence ≤ 55°)** | 10 (6) | 47.9 | **0.92** | **0.46** | **27.7 m** |
+| B | PS, all full-coverage shots | 16 (9) | 46.8 | 0.81 | 0.06 | 43.8 m |
+| B | PS, incidence ≤ 50° | 8 (6) | 78.6 | 0.24 | −0.36 | 164 m |
+
+Notes:
+- On window B the rule still helps the shape (0.13 → 0.46) but the app score and RMSE are the same as 1 photo. The gain is much smaller than on A.
+- On both windows the same rule is best of the four tried, so it is not tuned to A alone. But two windows is little evidence.
+- The result is sensitive to which photos are used: adding the high-incidence shots, or dropping the 50–55° ones, breaks it. Likely causes: non-Lambert lunar photometry at large incidence/phase (normalising each photo to mean cos i only partly corrects it) and the poorly spread suns (near-equatorial site, cond ≈ 48).
+
+**Photometric stereo on real photos (2026-12-09; photo rule superseded by the entry above).** Olcott highlands, NAC_PHO_E186N1213, window rows 6250,
 cols 1450, 400×400 (2 km, 5 m/px), NASA relief std 64.6 m. 23 photos fetched. 11 cover the whole window,
 9 more cover 50–98% of it. Sun azimuths 101–161° (morning) and 239–266° (afternoon).
 

@@ -29,10 +29,11 @@ server says "too many requests" (HTTP 429), the installer waits and retries by i
 The app has three parts:
 - **Left:** the samples, the selected photo (with the sun direction) and the scores.
 - **Right:** six fixed 3D views (south, east, north, west, low south-east, above).
-- **Buttons:** switch between **Real (NASA DTM)**, **Reconstruction (ours)** and **Difference**. Many-photo samples add a **1 photo / All photos** switch.
+- **Buttons:** switch between **Real (NASA DTM)**, **Reconstruction (ours)** and **Difference**. Many-photo samples add a **1 photo / All photos** switch; in "All photos" mode a slider under the photo steps through the photos used, ordered by sun direction.
 
 Views are rendered once per sample (~10 s) and cached in `results/app/<id>/`.
 `python scripts/app.py --all` builds every installed sample without a window and prints a score table.
+`python scripts/app.py --only single` (or `--only stereo`) lists only single-photo (or many-photo) samples.
 
 ## How it works (course pages in brackets)
 1. **Image formation.** Lambertian reflectance, I = ρ(n·L) [p.150–153]. Orthographic nadir camera [p.15–16, p.154].

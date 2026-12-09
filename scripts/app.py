@@ -15,6 +15,10 @@ Views are rendered once per sample and cached in results/app/<id>/, so there is 
     python scripts/app.py                  # window
     python scripts/app.py --all            # no window: build every sample, print a score table
     python scripts/app.py --rebuild        # ignore the cache
+    python scripts/app.py --only single    # list only single-photo samples (or: --only stereo)
+
+Many-photo samples have a slider under the photo: it steps through the photos used by
+photometric stereo, ordered by sun azimuth.
 """
 import argparse
 import json
@@ -42,6 +46,10 @@ def build(sample, rebuild=False):
         fresh = rep.get("version") == pipeline.VERSION
         if pool.is_multi(sample):                    # rebuild when more photos have been fetched
             fresh &= rep.get("n_cached") == pool.cached_photo_count(sample, ROOT)
+        if fresh and "ps" in rep and "slider" not in rep["ps"]:   # cached before the slider existed
+            rep["ps"]["slider"] = pipeline.photo_slider(pool.load(sample, ROOT), out)
+            with open(rep_path, "w") as f:
+                json.dump(rep, f, indent=2)
         if fresh:
             return out, rep
     n_cached = pool.cached_photo_count(sample, ROOT) if pool.is_multi(sample) else None
@@ -53,9 +61,15 @@ def build(sample, rebuild=False):
     return out, rep
 
 
-def run_all(rebuild):
+def installed(only=None):
+    """Installed samples, optionally only "single" (one photo) or "stereo" (many photos)."""
+    return [s for s in pool.available(ROOT)
+            if only is None or pool.is_multi(s) == (only == "stereo")]
+
+
+def run_all(rebuild, only=None):
     print(f"{'sample':<36}{'corr':>7}{'shape':>7}{'RMSE m':>9}{'relief m':>10}")
-    for s in pool.available(ROOT):
+    for s in installed(only):
         _, r = build(s, rebuild)
         rows = [("1 photo", r)] + ([(f"{r['ps']['n_photos']} photos (PS)", r["ps"])] if "ps" in r else [])
         for name, x in rows:
@@ -70,12 +84,13 @@ def _scores(x):
             f"  RMSE (raw)          {x['rmse_raw_m']:6.1f} m")
 
 
-def run_gui(rebuild):
+def run_gui(rebuild, only=None):
     import tkinter as tk
-    samples = pool.available(ROOT)
+    samples = installed(only)
     if not samples:
-        sys.exit("No data installed yet. Run:  python install.py")
-    missing = [s["title"] for s in pool.POOL if s not in samples]
+        kind = {"single": "single-photo ", "stereo": "many-photo "}.get(only, "")
+        sys.exit(f"No {kind}samples installed yet. Run:  python install.py")
+    missing = [s["title"] for s in pool.POOL if s not in pool.available(ROOT)]
 
     root = tk.Tk()
     root.title("Moon shape from shading: NASA vs ours")
@@ -93,7 +108,9 @@ def run_gui(rebuild):
         tk.Label(left, text=f"{len(missing)} more samples not installed\n(python install.py --list)",
                  fg="gray40", justify="left", font=("Segoe UI", 8)).pack(anchor="w")
     photo_lbl = tk.Label(left)
-    photo_lbl.pack(pady=(10, 4))
+    photo_lbl.pack(pady=(10, 0))
+    slider = tk.Scale(left, orient="horizontal", showvalue=False, length=300,
+                      label="Photos used by photometric stereo (by sun azimuth)", command=lambda v: on_slide(int(v)))
     info = tk.Label(left, justify="left", anchor="w", font=("Consolas", 9))
     info.pack(anchor="w")
 
@@ -120,11 +137,27 @@ def run_gui(rebuild):
         if not state["out"]:
             return
         m = method.get() if "ps" in state["rep"] else "single"
+        if m == "ps":                                 # inputs = all photos: browse them with the slider
+            slider.pack(before=info, pady=(0, 6))
+            show_photo(slider.get())
+        else:
+            slider.pack_forget()
+            show_photo()
         prefix = FILES[(m, mode.get())]
         imgs = [tk.PhotoImage(file=os.path.join(state["out"], f"{prefix}_{k}.png")) for k in range(6)]
         for c, im in zip(cells, imgs):
             c.configure(image=im)
         state["imgs"]["views"] = imgs                 # keep references alive
+
+    def show_photo(k=None):
+        """k = None: the single photo used for the 1-photo reconstruction; else slider photo k."""
+        name = "photo.png" if k is None else f"slider_{k}.png"
+        state["imgs"]["photo"] = tk.PhotoImage(file=os.path.join(state["out"], name))
+        photo_lbl.configure(image=state["imgs"]["photo"])
+
+    def on_slide(k):
+        if state["rep"] and "ps" in state["rep"] and method.get() == "ps":
+            show_photo(k)
 
     def select(_event=None):
         sel = lb.curselection()
@@ -136,11 +169,12 @@ def run_gui(rebuild):
         out, r = build(s, rebuild)
         root.configure(cursor="")
         state["out"], state["rep"] = out, r
-        state["imgs"]["photo"] = tk.PhotoImage(file=os.path.join(out, "photo.png"))
-        photo_lbl.configure(image=state["imgs"]["photo"])
+        if "ps" in r:
+            slider.configure(from_=0, to=len(r["ps"]["slider"]) - 1)
+            slider.set(0)
         text = (f"{r['site']}\nwindow {r['window'][2] * r['px_m'] / 1000:.1f} km, {r['px_m']:.0f} m/pixel\n"
                 f"NASA relief (std) {r['nasa_relief_std_m']:.1f} m\n\n"
-                f"1 photo (shown; sun {r['incidence_deg']:.0f}° from zenith, az {r['azimuth_deg']:.0f}°)\n" + _scores(r))
+                f"1 photo (sun {r['incidence_deg']:.0f}° from zenith, az {r['azimuth_deg']:.0f}°)\n" + _scores(r))
         if "ps" in r:
             total = len(pool.SOURCES[s["source"]]["photos"])
             part = f"\n  (fetched {r['n_cached']} of {total}; reselect to update)" if r.get("n_cached", total) < total else ""
@@ -165,8 +199,10 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--all", action="store_true", help="no window: build every sample and print scores")
     ap.add_argument("--rebuild", action="store_true", help="recompute even if cached")
+    ap.add_argument("--only", choices=["single", "stereo"],
+                    help="only single-photo samples, or only many-photo (photometric stereo) samples")
     a = ap.parse_args()
     if a.all:
-        run_all(a.rebuild)
+        run_all(a.rebuild, a.only)
     else:
-        run_gui(a.rebuild)
+        run_gui(a.rebuild, a.only)

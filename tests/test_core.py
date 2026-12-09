@@ -173,6 +173,9 @@ def test_pipeline_multi_writes_ps_views(terrain, tmp_path):
     rep = pipeline.run_sample(dict(id="m", title="m", window=(0, 0, 64, 64)), data, str(tmp_path))
     assert all((tmp_path / f"{m}_{k}.png").exists() for m in ("ps", "psdiff") for k in range(6))
     assert rep["ps"]["n_photos"] == 4 and rep["ps"]["corr_shape"] > 0.99
+    # slider: one image per photo, ordered by sun azimuth
+    assert [p["id"] for p in rep["ps"]["slider"]] == ["a", "c", "d", "b"]
+    assert all((tmp_path / f"slider_{k}.png").exists() for k in range(4))
 
 
 def test_select_samples_presets():
