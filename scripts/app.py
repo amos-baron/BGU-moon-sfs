@@ -13,7 +13,6 @@ photometric site) also offer "All photos": photometric stereo (course p.157). Sw
 Views are rendered once per sample and cached in results/app/<id>/, so there is no live 3D.
 
     python scripts/app.py                  # window
-    python scripts/app.py --fetch          # one-time: read the multi-photo windows from NASA (~20 min)
     python scripts/app.py --all            # no window: build every sample, print a score table
     python scripts/app.py --rebuild        # ignore the cache
 """
@@ -64,13 +63,6 @@ def run_all(rebuild):
             print(f"{label:<36}{x['corr_aligned']:>7.2f}{x['corr_shape']:>7.2f}{x['rmse_aligned_m']:>9.1f}{x['nasa_relief_std_m']:>10.1f}")
 
 
-def run_fetch():
-    for s in pool.POOL:
-        if pool.is_multi(s):
-            print(f"Fetching '{s['title']}' from NASA (window only; resumes if interrupted)...")
-            pool.fetch(s, ROOT)
-
-
 def _scores(x):
     return (f"  height correlation  {x['corr_aligned']:6.2f}\n"
             f"    shape only        {x['corr_shape']:6.2f}\n"
@@ -82,7 +74,7 @@ def run_gui(rebuild):
     import tkinter as tk
     samples = pool.available(ROOT)
     if not samples:
-        sys.exit("No pool data on disk. See docs/DATA_GUIDE.md (and run --fetch for multi-photo samples).")
+        sys.exit("No data installed yet. Run:  python install.py")
     missing = [s["title"] for s in pool.POOL if s not in samples]
 
     root = tk.Tk()
@@ -98,7 +90,7 @@ def run_gui(rebuild):
         lb.insert("end", s["title"])
     lb.pack(anchor="w")
     if missing:
-        tk.Label(left, text=f"not downloaded: {', '.join(missing)}\n(run: python scripts/app.py --fetch)",
+        tk.Label(left, text=f"{len(missing)} more samples not installed\n(python install.py --list)",
                  fg="gray40", justify="left", font=("Segoe UI", 8)).pack(anchor="w")
     photo_lbl = tk.Label(left)
     photo_lbl.pack(pady=(10, 4))
@@ -172,12 +164,9 @@ def run_gui(rebuild):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--all", action="store_true", help="no window: build every sample and print scores")
-    ap.add_argument("--fetch", action="store_true", help="read multi-photo sample windows from NASA (one-time)")
     ap.add_argument("--rebuild", action="store_true", help="recompute even if cached")
     a = ap.parse_args()
-    if a.fetch:
-        run_fetch()
-    elif a.all:
+    if a.all:
         run_all(a.rebuild)
     else:
         run_gui(a.rebuild)

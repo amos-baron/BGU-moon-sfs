@@ -8,32 +8,29 @@ to NASA's elevation model (DTM) of the same spot, plus the difference.
 
 ## Quick start
 ```bash
-python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-pip install -e .
-pytest -q
-# data (≈ 250 MB, once): see docs/DATA_GUIDE.md
+git clone https://github.com/amos-baron/BGU-moon-sfs.git && cd BGU-moon-sfs
+python install.py            # installs the Python packages, then asks which data to fetch
 python scripts/app.py
 ```
+`install.py` reads small windows straight from NASA's server, so no multi-GB downloads. Three ways:
+
+| Command | What you get | Time |
+|---|---|---|
+| `python install.py minimal` | 1 single-photo sample (Rolling terrain) | ~1 min |
+| `python install.py full` | all 10 samples: 8 single-photo (Aristarchus) + 2 many-photo (Olcott) | ~50 min |
+| `python install.py custom --terrains olcott --examples 1` | pick terrains and how many examples of each | depends |
+| `python install.py custom --terrains 2 --examples aristarchus=3 olcott=1` | per-terrain counts | ~25 min |
+
+Run `python install.py` with no arguments for a menu, or `python install.py --list` to see what's
+installed. Re-running is safe: finished samples are kept, interrupted ones resume.
+
 The app has three parts:
-- **Left:** the photo pool, the selected photo (with the sun direction) and the scores.
+- **Left:** the samples, the selected photo (with the sun direction) and the scores.
 - **Right:** six fixed 3D views (south, east, north, west, low south-east, above).
-- **Buttons:** switch between **Real (NASA DTM)**, **Reconstruction (ours)** and **Difference**.
+- **Buttons:** switch between **Real (NASA DTM)**, **Reconstruction (ours)** and **Difference**. Many-photo samples add a **1 photo / All photos** switch.
 
-The views are rendered once per photo (~10 s) and cached in `results/app/<id>/`. There is no live
-3D rotation, which keeps it light on a laptop.
-
-`python scripts/app.py --all` builds every photo without opening a window and prints a score table.
-
-**Multi-photo sample (photometric stereo).** "Olcott highlands" has 23 photos of the same 2 km spot
-under different suns. A second button row switches between **1 photo** and **All photos
-(photometric stereo, course p.157)**. It needs a one-time `python scripts/app.py --fetch` (~20 min):
-this reads just that window from NASA's server, not the multi-GB files.
-
-| Olcott highlands (2 km) | App score | Shape only | RMSE |
-|---|---|---|---|
-| 1 photo | 0.90 | 0.64 | 28 m |
-| 11 photos, photometric stereo | **0.97** | **0.89** | **16 m** |
+Views are rendered once per sample (~10 s) and cached in `results/app/<id>/`.
+`python scripts/app.py --all` builds every installed sample without a window and prints a score table.
 
 ## How it works (course pages in brackets)
 1. **Image formation.** Lambertian reflectance, I = ρ(n·L) [p.150–153]. Orthographic nadir camera [p.15–16, p.154].

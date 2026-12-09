@@ -173,3 +173,43 @@ def test_pipeline_multi_writes_ps_views(terrain, tmp_path):
     rep = pipeline.run_sample(dict(id="m", title="m", window=(0, 0, 64, 64)), data, str(tmp_path))
     assert all((tmp_path / f"{m}_{k}.png").exists() for m in ("ps", "psdiff") for k in range(6))
     assert rep["ps"]["n_photos"] == 4 and rep["ps"]["corr_shape"] > 0.99
+
+
+def test_select_samples_presets():
+    by = pool.samples_by_terrain()
+    assert [s["id"] for s in pool.select_samples("minimal")] == [by["aristarchus"][0]["id"]]
+    assert len(pool.select_samples("full")) == len(pool.POOL)
+    sel = pool.select_samples("custom", ["aristarchus", "olcott"], {"aristarchus": 3, "olcott": 1})
+    assert [pool.terrain(s) for s in sel] == ["aristarchus"] * 3 + ["olcott"]
+    with pytest.raises(ValueError):
+        pool.select_samples("custom", ["olcott"], {"olcott": 99})
+
+
+def test_install_argument_parsing():
+    import importlib.util, os
+    spec = importlib.util.spec_from_file_location("install", os.path.join(os.path.dirname(__file__), "..", "install.py"))
+    inst = importlib.util.module_from_spec(spec); spec.loader.exec_module(inst)
+    ts = list(pool.samples_by_terrain())
+    assert inst.parse_terrains(None, ts) == ts and inst.parse_terrains(["1"], ts) == ts[:1]
+    assert inst.parse_examples(["2"], ["a", "b"]) == {"a": 2, "b": 2}
+    assert inst.parse_examples(["a=3"], ["a", "b"]) == {"a": 3, "b": 0}
+
+
+def test_multi_sample_merges_camera_halves_and_applies_rule(tmp_path, monkeypatch, terrain):
+    Z, _ = terrain
+    Z = Z[:40, :40]
+    photos = [("P1L", 30, 100, 1, 1), ("P1R", 30, 100, 1, 1),          # two halves of one shot
+              ("P2L", 35, 250, 1, 1), ("P3L", 40, 160, 1, 1), ("P4L", 70, 260, 1, 1)]   # P4: sun too low
+    src = dict(kind="multi", terrain="olcott", site="t", cache="c", photos=photos)
+    monkeypatch.setitem(pool.SOURCES, "T", src)
+    sample = dict(id="t", title="t", source="T", window=(0, 0, 40, 40), single="P2L")
+    d = tmp_path / "c" / "r0_c0"; d.mkdir(parents=True)
+    np.savez(d / "dtm.npz", Z=Z, px=2.0)
+    for pid, inc, az, _, _ in photos:
+        a = reflectance.render(Z, 2.0, geometry.sun_vector(inc, az))
+        if pid == "P1L": a[:, 20:] = np.nan
+        if pid == "P1R": a[:, :20] = np.nan
+        np.save(d / f"{pid}.npy", a)
+    data = pool.load(sample, str(tmp_path))
+    assert data["photo_ids"] == ["P1L+R", "P2L", "P3L"]                  # merged, P4 excluded (incidence > 55)
+    assert not np.isnan(data["images"]).any() and data["incidence"] == 35

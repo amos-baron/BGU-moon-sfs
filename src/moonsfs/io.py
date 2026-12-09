@@ -34,15 +34,20 @@ def _open_path(path):
 
 
 def read_window_meta(path, window):
-    """Pixel grid (transform, crs, shape, px) of a window of a raster (local path or http URL)."""
+    """Band 1 of a window of a raster (local path or http URL), with the PDS scale/offset applied and
+    no-data as NaN, plus its pixel grid (transform, crs, shape, px).
+    window = (row0, col0, height, width)."""
     import rasterio
     from rasterio.windows import Window
     with rasterio.Env(**REMOTE_ENV), rasterio.open(_open_path(path)) as src:
         win = Window(window[1], window[0], window[3], window[2])
-        a = src.read(1, window=win).astype(float)
+        raw = src.read(1, window=win)
+        a = raw.astype(float)
+        bad = ~np.isfinite(a) | (a < -1e30)
         if src.nodata is not None:
-            a[a == src.nodata] = np.nan
-        a[a < -1e30] = np.nan
+            bad |= raw == src.nodata
+        a = a * src.scales[0] + src.offsets[0]
+        a[bad] = np.nan
         tr = src.window_transform(win)
         return a, dict(crs=src.crs, transform=tr, px=abs(tr.a), shape=a.shape)
 

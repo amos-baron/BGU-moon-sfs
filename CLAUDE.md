@@ -28,19 +28,19 @@ src/moonsfs/        geometry, reflectance (Lambert, R(p,q)), sfs (single image),
                     pool (photo catalogue + sun angles), pipeline (compare + figures), viz, io, metrics,
                     photometric_stereo, craters, strips [TODO M4], synthetic (test terrain)
 scripts/app.py      the app (Tk window; --all builds everything headless)
+install.py          packages + chosen data (presets minimal / full / custom by terrain and examples)
 tests/              pytest; test_strips.py = acceptance tests for M4 (skip until implemented)
 docs/               PLAN, SOURCES, DATA_GUIDE, COURSE_MAPPING, img/
-data/raw/           downloaded PDS/GeoTIFF files  (git-ignored)
+data/raw/           fetched data windows, data/raw/<site>/r<row>_c<col>/  (git-ignored)
 results/app/<id>/   cached views + report.json per pool photo (git-ignored)
 ```
 
 ## Commands
 ```bash
-pip install -r requirements.txt && pip install -e .
+python install.py [minimal|full|custom ...]  # packages + data windows from NASA (see README)
 pytest -q                                   # must stay green
 python scripts/app.py                       # the app
 python scripts/app.py --all [--rebuild]     # build all pool photos, print score table
-python scripts/app.py --fetch               # one-time: multi-photo windows from NASA (~20 min)
 ```
 
 ## How to work here
@@ -57,7 +57,7 @@ python scripts/app.py --fetch               # one-time: multi-photo windows from
 - Library: photometric stereo ✅ (synthetic test), crater detection (works on synthetic, fails on real terrain),
   characteristic strips **TODO** (M4).
 - Photometric stereo on real photos ✅: Olcott highlands (NAC_PHO_E186N1213), 11 full-coverage photos:
-  app 0.97 / shape 0.89 / RMSE 16 m, vs 1 photo 0.90 / 0.64 / 28 m. Photos fetched remotely (`--fetch`).
+  app 0.97 / shape 0.89 / RMSE 16 m, vs 1 photo 0.90 / 0.64 / 28 m. Photos fetched remotely by `install.py`.
 - Next: more PS windows to confirm (only 1 so far), more sites (A2), report (M6).
 
 ## Known findings so far (numbers in docs/PLAN.md)
