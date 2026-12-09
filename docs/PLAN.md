@@ -44,6 +44,26 @@ Also in the library, course material, not in the app: photometric stereo [p.157]
 | Cross-sun slopes invisible | upper bound measured (≈ 0.77 corr with perfect along-sun slopes); strips (M4) could help |
 
 ## Results log
+**Single-image SFS from every Olcott photo (2026-12-09).** The app's slider reconstructs from any
+full-coverage photo, so every photo was scored (single-image SFS, same settings):
+
+| Window | photo | incidence | azimuth | app score | shape only | RMSE |
+|---|---|---|---|---|---|---|
+| A | 3 morning shots (M1138098470, M1168726601, M1153432264) | 58–60° | 101–102° | 0.97 | 0.92 | 15–16 m |
+| A | M180380148L (afternoon, lowest sun) | 77° | 267° | 0.94 | 0.89 | 23.2 m |
+| A | M1144011424R (the app's default 1-photo input) | 56° | 259° | 0.90 | 0.64 | 28.1 m |
+| A | M1146364982R / M1146372095 (afternoon, high sun) | 31–32° | 239–240° | 0.78 | 0.03 / −0.02 | 41 m |
+| A | photometric stereo (rule, 9 shots) | | | 0.95 | 0.83 | 19.9 m |
+| B | M180380148L (lowest sun) | 77° | 267° | 0.94 | 0.41 | 23.7 m |
+| B | 3 morning shots | 58–60° | 101–102° | 0.93 | 0.33 | 25 m |
+| B | M1225215850R (highest sun) | 20° | 161° | 0.73 | −0.10 | 55.1 m |
+| B | photometric stereo (rule, 10 shots) | | | 0.92 | 0.46 | 27.7 m |
+
+Notes:
+- A low sun (large incidence) gives much better single-image SFS on both windows: more shading contrast per unit slope.
+- On window A the best single photos beat photometric stereo; on B, PS is slightly better on shape (0.46 vs 0.41). So PS is not a clear win at this near-equatorial site.
+- Picking the best photo after seeing NASA's heights is cherry-picking. The fair claim is the rule "use the lowest sun", which picks M180380148L: 0.94/0.89 (A) and 0.94/0.41 (B).
+
 **Photometric stereo: photo rule and a second window (2026-12-09).** The left and right halves of
 the NAC camera (photo ids ending L / R) are the same shot, so they are now merged into one photo.
 With merged halves, adding shots with incidence ~60° made window A much worse, so the earlier 0.97

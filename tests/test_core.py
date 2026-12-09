@@ -169,13 +169,21 @@ def test_pipeline_multi_writes_ps_views(terrain, tmp_path):
     imgs = np.array([reflectance.render(Z, 2.0, L) for L in Ls])
     data = dict(image=imgs[0], Z=Z, px=2.0, L=Ls[0], incidence=55.0, azimuth=100.0, lat=None, lon=None,
                 site="synthetic", images=imgs, lights=Ls, photo_ids=list("abcd"),
-                photo_angles=[(55, 100), (60, 255), (30, 130), (32, 240)])
+                photo_angles=[(55, 100), (60, 255), (30, 130), (32, 240)], single_id="a",
+                all_images=list(imgs) + [imgs[1]], all_ids=list("abcde"),
+                all_angles=[(55, 100), (60, 255), (30, 130), (32, 240), (60, 300)])
     rep = pipeline.run_sample(dict(id="m", title="m", window=(0, 0, 64, 64)), data, str(tmp_path))
     assert all((tmp_path / f"{m}_{k}.png").exists() for m in ("ps", "psdiff") for k in range(6))
     assert rep["ps"]["n_photos"] == 4 and rep["ps"]["corr_shape"] > 0.99
-    # slider: one image per photo, ordered by sun azimuth
-    assert [p["id"] for p in rep["ps"]["slider"]] == ["a", "c", "d", "b"]
-    assert all((tmp_path / f"slider_{k}.png").exists() for k in range(4))
+    # slider: every full-coverage photo, ordered by sun azimuth; "e" is not used by PS
+    sl = rep["ps"]["slider"]
+    assert [p["id"] for p in sl] == ["a", "c", "d", "b", "e"]
+    assert [p["used"] for p in sl] == [True] * 4 + [False] and sl[0]["default"]
+    assert all((tmp_path / f"slider_{k}.png").exists() for k in range(5))
+    # 1-photo reconstruction from slider photo 2 (= "d"): its own views, same scales
+    r2 = pipeline.slider_reconstruction(data, rep, 2, str(tmp_path))
+    assert all((tmp_path / f"s2_{m}_{k}.png").exists() for m in ("ours", "diff") for k in range(6))
+    assert r2["corr_aligned"] > 0.5
 
 
 def test_select_samples_presets():

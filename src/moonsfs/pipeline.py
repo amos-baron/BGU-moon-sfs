@@ -15,8 +15,9 @@ import json
 import os
 import numpy as np
 from . import sfs, metrics, viz
+from .geometry import sun_vector
 
-VERSION = 3          # bump when the method or the figures change: the app then rebuilds its cache
+VERSION = 4          # bump when the method or the figures change: the app then rebuilds its cache
 
 
 def _truth(Z_true):
@@ -60,16 +61,33 @@ def compare_multi(images, lights, Z_true, px):
 
 
 def photo_slider(data, out_dir):
-    """Multi-photo samples: save every photo used by photometric stereo as slider_<k>.png, ordered
-    by sun azimuth (so a slider sweeps the sun around), and return their descriptions."""
-    order = sorted(range(len(data["photo_ids"])), key=lambda k: data["photo_angles"][k][1])
+    """Multi-photo samples: save every full-coverage photo as slider_<k>.png, ordered by sun azimuth
+    (so a slider sweeps the sun around). Returns their descriptions; `index` points into
+    data["all_images"], `used` = used by photometric stereo, `default` = the app's 1-photo input."""
+    order = sorted(range(len(data["all_ids"])), key=lambda k: data["all_angles"][k][1])
+    used = set(data["photo_ids"])
     out = []
     for n, k in enumerate(order):
-        inc, az = data["photo_angles"][k]
-        viz.photo(data["images"][k], inc, az, os.path.join(out_dir, f"slider_{n}.png"),
-                  title=f"{data['photo_ids'][k]}: sun {inc:.0f}° from zenith, az {az:.0f}°")
-        out.append(dict(id=data["photo_ids"][k], incidence=inc, azimuth=az))
+        pid, (inc, az) = data["all_ids"][k], data["all_angles"][k]
+        note = "" if pid in used else "  (not used by PS)"
+        viz.photo(data["all_images"][k], inc, az, os.path.join(out_dir, f"slider_{n}.png"),
+                  title=f"sun {inc:.0f}° from zenith, az {az:.0f}°{note}")
+        out.append(dict(id=pid, index=k, incidence=inc, azimuth=az, used=pid in used,
+                        default=pid == data["single_id"]))
     return out
+
+
+def slider_reconstruction(data, rep, k, out_dir):
+    """Single-image SFS from slider photo k: writes s<k>_ours_*.png and s<k>_diff_*.png on the same
+    scales as the sample's other views, and returns the scores."""
+    e = rep["ps"]["slider"][k]
+    inc, az = e["incidence"], e["azimuth"]
+    _, Za, diff, r = compare(data["all_images"][e["index"]], data["Z"], sun_vector(inc, az), data["px"])
+    v = rep["view_scale"]
+    viz.surface_views(Za, data["px"], os.path.join(out_dir, f"s{k}_ours"), tuple(v["zlim"]))
+    viz.surface_views(diff, data["px"], os.path.join(out_dir, f"s{k}_diff"), (-v["half"], v["half"]),
+                      cmap="coolwarm", clim=(-v["clim"], v["clim"]))
+    return r
 
 
 def run_sample(sample, data, out_dir):
@@ -95,6 +113,7 @@ def run_sample(sample, data, out_dir):
     viz.surface_views(Za, data["px"], os.path.join(out_dir, "ours"), zlim)
     diffs = [diff] + ([diffp] if multi else [])
     m = max(max(np.abs(d).max() for d in diffs), 1e-6)  # same colour scale for both differences
+    rep["view_scale"] = dict(zlim=list(map(float, zlim)), half=float(half), clim=float(m))
     viz.surface_views(diff, data["px"], os.path.join(out_dir, "diff"), (-half, half), cmap="coolwarm", clim=(-m, m))
     if multi:
         rep["ps"]["slider"] = photo_slider(data, out_dir)

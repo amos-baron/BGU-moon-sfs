@@ -29,7 +29,7 @@ server says "too many requests" (HTTP 429), the installer waits and retries by i
 The app has three parts:
 - **Left:** the samples, the selected photo (with the sun direction) and the scores.
 - **Right:** six fixed 3D views (south, east, north, west, low south-east, above).
-- **Buttons:** switch between **Real (NASA DTM)**, **Reconstruction (ours)** and **Difference**. Many-photo samples add a **1 photo / All photos** switch; in "All photos" mode a slider under the photo steps through the photos used, ordered by sun direction.
+- **Buttons:** switch between **Real (NASA DTM)**, **Reconstruction (ours)** and **Difference**. Many-photo samples add a **1 photo / All photos** switch, and a slider under the photo that steps through all photos of the spot, ordered by sun direction. In "1 photo" mode the reconstruction follows the slider: each photo is reconstructed the first time you stop on it (a few seconds), then cached.
 
 Views are rendered once per sample (~10 s) and cached in `results/app/<id>/`.
 `python scripts/app.py --all` builds every installed sample without a window and prints a score table.

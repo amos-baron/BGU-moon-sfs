@@ -74,14 +74,159 @@ SOURCES = {
         ("M182739022R", 50.80, 256.07, 1.20, 49.63),
     ],
     ),
+    "E090S0155": dict(
+        kind="multi", terrain="apollo16",
+        site="Apollo 16 Photometry Site (NAC_PHO_E090S0155)",
+        dtm=PDS + "NAC_DTM/APOLLO16_2/NAC_DTM_APOLLO16_2.TIF",
+        photo=PDS + "NAC_PHO/E090S0155/NAC_PHO_E090S0155_{}.IMG",
+        cache="data/raw/E090S0155",
+        info_url="https://data.lroc.im-ldi.com/lroc/view_rdr/NAC_PHO_E090S0155",
+        # photos chosen by rule only (incidence 20-55, emission < 25, footprint covers the window)
+        photos=[
+        ("M106777343R", 28.38, 285.02, 1.18, 27.26),
+        ("M1105824495R", 38.02, 78.45, 1.17, 36.87),
+        ("M1114063911L", 43.88, 282.43, 0.33, 43.55),
+        ("M1136456506R", 35.95, 77.83, 1.20, 34.87),
+        ("M113853974R", 54.72, 85.36, 0.11, 54.78),
+        ("M1182366809L", 41.79, 79.84, 1.73, 43.48),
+        ("M1205906595R", 43.61, 283.14, 1.15, 42.49),
+        ("M122108795L", 29.16, 289.76, 2.30, 31.33),
+        ("M122108795R", 29.23, 289.71, 0.53, 28.77),
+        ("M1221214521L", 42.27, 278.48, 1.71, 43.94),
+        ("M1243554281R", 48.14, 81.20, 1.16, 46.99),
+        ("M126825870L", 28.92, 70.99, 13.17, 16.92),
+        ("M126825870R", 28.98, 71.04, 15.99, 14.61),
+        ("M1282366833L", 30.13, 282.97, 1.72, 31.78),
+        ("M1282366833R", 30.24, 282.89, 1.16, 29.16),
+        ("M129187331L", 54.19, 82.17, 1.69, 55.86),
+        ("M129187331R", 54.26, 82.18, 1.13, 53.13),
+        ("M1297638087L", 28.23, 290.30, 1.72, 29.87),
+        ("M1297638087R", 28.35, 290.20, 1.16, 27.27),
+        ("M137448575L", 35.51, 280.72, 7.84, 27.83),
+        ("M142164190R", 20.60, 70.75, 7.48, 13.73),
+        ("M144524996L", 47.18, 82.91, 3.74, 50.89),
+        ("M144524996R", 47.25, 82.93, 0.92, 48.15),
+        ("M152770233R", 35.19, 285.52, 22.92, 57.57),
+        ("M152777016L", 36.04, 285.08, 17.63, 19.50),
+        ("M152777016R", 36.10, 285.04, 20.45, 17.14),
+        ("M175179080L", 41.91, 81.04, 15.19, 56.97),
+        ("M175179080R", 41.95, 81.05, 12.40, 54.23),
+        ],
+    ),
+    "E199N0308": dict(
+        kind="multi", terrain="apollo17",
+        site="Apollo 17 Photometry Site (NAC_PHO_E199N0308)",
+        dtm=PDS + "NAC_DTM/APOLLO17_1/NAC_DTM_APOLLO17_1.TIF",
+        photo=PDS + "NAC_PHO/E199N0308/NAC_PHO_E199N0308_{}.IMG",
+        cache="data/raw/E199N0308",
+        info_url="https://data.lroc.im-ldi.com/lroc/view_rdr/NAC_PHO_E199N0308",
+        # photos chosen by rule only (incidence 20-55, emission < 25, footprint covers the window)
+        photos=[
+        ("M106690695R", 36.60, 238.08, 21.41, 21.52),
+        ("M109032389L", 21.69, 183.20, 18.38, 28.85),
+        ("M109032389R", 21.69, 182.95, 21.22, 30.75),
+        ("M1116323350L", 24.51, 222.29, 1.76, 25.70),
+        ("M1118681664L", 22.06, 148.25, 1.76, 23.06),
+        ("M1133996580L", 21.80, 160.63, 1.76, 22.38),
+        ("M1136349272R", 40.18, 117.79, 1.16, 39.18),
+        ("M1162255356L", 28.59, 224.31, 1.76, 29.90),
+        ("M1164610707R", 22.32, 159.68, 1.18, 22.06),
+        ("M1177564379L", 25.05, 225.20, 1.76, 26.28),
+        ("M1192859369L", 27.40, 220.24, 7.04, 32.59),
+        ("M1228162761L", 44.23, 111.79, 4.62, 40.08),
+        ("M1228162761R", 44.36, 111.66, 7.52, 37.69),
+        ("M129086118L", 54.69, 103.67, 1.68, 56.33),
+        ("M129086118R", 54.76, 103.63, 1.14, 53.68),
+        ("M172717297R", 25.10, 147.62, 3.69, 23.44),
+        ("M185684128R", 22.31, 215.41, 1.19, 21.59),
+        ],
+    ),
+    "E009S3481": dict(
+        kind="multi", terrain="apollo15sivb",
+        site="Apollo 15 SIVB Impact Photometry Site (NAC_PHO_E009S3481)",
+        dtm=PDS + "NAC_DTM/A15SIVB/NAC_DTM_A15SIVB.TIF",
+        photo=PDS + "NAC_PHO/E009S3481/NAC_PHO_E009S3481_{}.IMG",
+        cache="data/raw/E009S3481",
+        info_url="https://data.lroc.im-ldi.com/lroc/view_rdr/NAC_PHO_E009S3481",
+        # photos chosen by rule only (incidence 20-55, emission < 25, footprint covers the window)
+        photos=[
+        ("M106949300L", 24.07, 270.80, 13.87, 37.94),
+        ("M106949300R", 24.26, 270.78, 10.93, 35.19),
+        ("M1106002958L", 39.69, 89.72, 1.74, 41.44),
+        ("M1114241640L", 40.18, 273.50, 16.94, 57.12),
+        ("M1114241640R", 40.35, 273.49, 14.02, 54.37),
+        ("M1114248745L", 41.14, 273.36, 1.40, 39.79),
+        ("M1114248745R", 41.30, 273.35, 4.29, 37.05),
+        ("M1114255849L", 42.14, 273.23, 20.13, 22.06),
+        ("M1114255849R", 42.33, 273.22, 23.06, 19.32),
+        ("M1121308768L", 43.19, 88.10, 17.47, 25.77),
+        ("M1121308768R", 43.36, 88.11, 20.39, 23.02),
+        ("M1121315868L", 42.23, 88.04, 1.74, 43.96),
+        ("M1121315868R", 42.38, 88.05, 1.17, 41.21),
+        ("M1121322968L", 41.24, 87.97, 20.89, 62.11),
+        ("M1121322968R", 41.41, 87.98, 17.97, 59.35),
+        ("M1136634111L", 37.62, 88.66, 1.74, 39.36),
+        ("M1160184176L", 43.69, 269.16, 1.74, 45.43),
+        ("M1160184176R", 43.85, 269.15, 1.17, 42.68),
+        ("M1167248790L", 37.71, 88.26, 1.74, 39.44),
+        ("M1167248790R", 37.86, 88.26, 1.17, 36.69),
+        ("M1213150577L", 44.76, 89.17, 1.73, 46.49),
+        ("M1213150577R", 44.90, 89.17, 1.17, 43.74),
+        ("M1256675053L", 20.71, 87.37, 1.72, 22.43),
+        ("M1256675053R", 20.84, 87.36, 1.16, 19.68),
+        ("M1302523929L", 33.22, 87.48, 1.74, 34.95),
+        ("M1302523929R", 33.37, 87.50, 1.17, 32.21),
+        ("M1333075345L", 42.22, 90.76, 1.73, 43.94),
+        ("M160030722L", 49.17, 87.83, 1.68, 50.85),
+        ("M160030722R", 49.23, 87.84, 1.13, 48.10),
+        ("M175354355L", 43.96, 89.78, 12.25, 56.21),
+        ("M175354355R", 44.00, 89.78, 9.46, 53.46),
+        ],
+    ),
+    "E010N0230": dict(
+        kind="multi", terrain="apollo11",
+        site="Apollo 11 Photometry Site (NAC_PHO_E010N0230)",
+        dtm=PDS + "NAC_DTM/APOLLO11/NAC_DTM_APOLLO11.TIF",
+        photo=PDS + "NAC_PHO/E010N0230/NAC_PHO_E010N0230_{}.IMG",
+        cache="data/raw/E010N0230",
+        info_url="https://data.lroc.im-ldi.com/lroc/view_rdr/NAC_PHO_E010N0230",
+        # photos chosen by rule only (incidence 20-55, emission < 25, footprint covers the window)
+        photos=[
+        ("M104362199L", 53.78, 268.84, 9.20, 62.98),
+        ("M104362199R", 53.97, 268.85, 6.27, 60.23),
+        ("M106719774L", 27.23, 265.76, 13.50, 40.70),
+        ("M106726943R", 28.13, 265.76, 1.19, 26.94),
+        ("M1098701979R", 44.73, 267.05, 1.18, 43.56),
+        ("M1114007294R", 42.61, 271.63, 16.12, 58.73),
+        ("M1114014396R", 43.60, 271.62, 3.83, 39.77),
+        ("M1114021499R", 44.56, 271.60, 22.43, 22.13),
+        ("M111443315R", 26.24, 94.80, 0.92, 27.16),
+        ("M1121074527R", 41.09, 90.00, 22.22, 18.88),
+        ("M1121081627R", 40.06, 90.00, 1.17, 38.89),
+        ("M1121088726R", 39.15, 90.01, 17.92, 57.06),
+        ("M1129325970R", 45.56, 267.24, 23.39, 68.95),
+        ("M1129340193L", 47.37, 267.33, 11.35, 36.02),
+        ("M1159956344R", 46.99, 267.20, 4.34, 42.65),
+        ("M1190561570L", 44.94, 267.22, 1.72, 46.67),
+        ("M122054682L", 27.62, 271.98, 11.77, 39.39),
+        ("M122054682R", 27.69, 271.97, 8.96, 36.64),
+        ("M1258799019L", 45.33, 90.21, 1.71, 47.04),
+        ("M129133239R", 53.13, 89.20, 5.61, 47.52),
+        ("M190444453L", 42.80, 89.85, 1.75, 44.55),
+        ],
+    ),
 }
 
 TERRAINS = {
     "aristarchus": "Aristarchus plateau: 1 photo per sample (single-image SFS), ~1 min per sample",
     "olcott": "Olcott highlands: 23 photos per sample (photometric stereo), ~20 min per sample (reads ~1 GB from NASA)",
+    "apollo16": "Apollo 16 landing site highlands: 20 shots (28 photo files), photometric stereo, ~28 min",
+    "apollo17": "Apollo 17 valley (Taurus-Littrow): 14 shots (17 photo files), photometric stereo, ~17 min",
+    "apollo15sivb": "Apollo 15 rocket-stage impact site (mare): 17 shots (31 photo files), photometric stereo, ~31 min",
+    "apollo11": "Apollo 11 landing site (flat mare): 19 shots (21 photo files), photometric stereo, ~21 min",
 }
 
-# window = (row0, col0, height, width) in DTM pixels (5 m). 400 px = 2 km.
+# window = (row0, col0, height, width) in DTM pixels (5 m, or 2-3 m for some sites).
 POOL = [
     dict(id="rolling",           title="Rolling terrain",              source="M1243998049", window=(6800, 1600, 400, 400)),
     dict(id="bright-crater",     title="Fresh bright crater (600 m)",  source="M1243998049", window=(1400, 2100, 400, 400)),
@@ -96,6 +241,12 @@ POOL = [
          single="M1144011424R"),
     dict(id="olcott-b",          title="Olcott highlands B (many photos)", source="E186N1213", window=(5450, 1450, 400, 400),
          single="M1144011424R"),
+    # other NASA photometric sites; window picked automatically (full DTM data, most relief among
+    # the windows covered by the most shots). 2 m DTMs: 500 px = 1 km.
+    dict(id="apollo16", title="Apollo 16 (Descartes highlands) (many photos)", source="E090S0155", window=(12000, 571, 500, 500), single=None),
+    dict(id="apollo17", title="Apollo 17 (massif edge) (many photos)", source="E199N0308", window=(1000, 646, 500, 500), single=None),
+    dict(id="apollo15sivb", title="Apollo 15 S-IVB impact (mare) (many photos)", source="E009S3481", window=(3200, 616, 400, 400), single=None),
+    dict(id="apollo11", title="Apollo 11 (flat mare) (many photos)", source="E010N0230", window=(13000, 537, 500, 500), single=None),
 ]
 
 # Which photos photometric stereo uses (multi-photo samples). Rule fixed on window A, then tested
@@ -309,13 +460,16 @@ def load_multi(sample, root="."):
     use = [s for s in shots if s[2] <= MAX_INCIDENCE]
     if len(use) < 3:
         raise FileNotFoundError("fewer than 3 usable photos cached; run: python install.py")
-    single = [s for s in shots if s[0] == sample["single"]]
+    single = [s for s in shots if sample.get("single") and s[0].startswith(sample["single"][:-1])]
     if not single:          # not fetched (yet): the full-coverage shot with the sun closest to 56 deg
         single = [min(shots, key=lambda s: abs(s[2] - 56))]
-    _, I, inc, az = single[0]
-    return dict(image=I, Z=Z, px=px, incidence=inc, azimuth=az, L=sun_vector(inc, az),
+    single_id, I, inc, az = single[0]
+    return dict(image=I, Z=Z, px=px, incidence=inc, azimuth=az, L=sun_vector(inc, az), single_id=single_id,
                 images=np.array([s[1] for s in use]), lights=np.array([sun_vector(s[2], s[3]) for s in use]),
                 photo_ids=[s[0] for s in use], photo_angles=[(s[2], s[3]) for s in use],
+                # every full-coverage shot (also those photometric stereo skips): for the app's slider
+                all_images=[s[1] for s in shots], all_ids=[s[0] for s in shots],
+                all_angles=[(s[2], s[3]) for s in shots],
                 lat=None, lon=None, site=src["site"])
 
 
