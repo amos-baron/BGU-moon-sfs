@@ -44,6 +44,23 @@ Also in the library, course material, not in the app: photometric stereo [p.157]
 | Cross-sun slopes invisible | upper bound measured (≈ 0.77 corr with perfect along-sun slopes); strips (M4) could help |
 
 ## Results log
+**More photometric sites: Apollo 17 (2026-12-09).** Of the 12 LROC NAC_PHO sites, 5 pass the photo rule
+(full coverage, incidence 20–55°, emission < 25°, suns from both morning and afternoon): Apollo 16, Apollo 11,
+Apollo 17, the Apollo 15 S-IVB impact site and the March 17 impact (60 photo files, skipped for now). King
+crater, Reiner Gamma, "Highlands" and "Mare impact melt" fail it. Windows are picked automatically:
+full DTM data, then the most relief **after removing the best-fit plane** among the windows covered by
+the most shots. (A first pick by raw relief chose a smooth massif flank on Apollo 17: 147 m relief but
+only 8.9 m without the tilt; app 1.00 / shape 0.22 there, so that criterion was dropped.)
+
+| Apollo 17 window (6500, 1292), 500×500 px at 2 m (1 km), relief std 75.9 m | app | shape | RMSE |
+|---|---|---|---|
+| **photometric stereo, 11 shots (rule unchanged)** | **1.00** | **0.96** | **5.7 m** |
+| single photos (11 shots, range) | 0.97–0.99 | 0.29–0.94 | 8.3–18.2 m |
+
+Sun angles checked on the first window: Lambert render of the DTM vs photo (both blurred σ 3 px) gives
++0.41..+0.47 for the afternoon photos and the opposite sign with azimuth + 180°.
+Apollo 16, 11 and 15 S-IVB: NASA's server rate-limited the fetch (HTTP 429 for > 25 min); retrying.
+
 **Single-image SFS from every Olcott photo (2026-12-09).** The app's slider reconstructs from any
 full-coverage photo, so every photo was scored (single-image SFS, same settings):
 

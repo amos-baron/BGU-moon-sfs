@@ -63,7 +63,9 @@ python scripts/app.py --only single|stereo  # only one kind of sample
 - Photometric stereo on real photos ✅: Olcott highlands (NAC_PHO_E186N1213), 2 windows. L/R halves merged;
   rule (fixed before window B): full coverage, incidence ≤ 55°. Window A: app 0.95 / shape 0.83 / RMSE 20 m
   (1 photo 0.90 / 0.64 / 28 m). Window B: 0.92 / 0.46 / 28 m (1 photo 0.92 / 0.13 / 28 m). Sensitive to the photo set.
-- Next: more PS windows to confirm (2 so far), more sites (A2), report (M6).
+- Apollo 17 photometric site (1 km window, same rule): PS app 1.00 / shape 0.96 / RMSE 5.7 m. Apollo 16, 11,
+  15 S-IVB added to the pool but not fetched/evaluated yet (NASA rate limit). Explanation: docs/HOW_IT_WORKS.pdf.
+- Next: evaluate the other Apollo sites, more sites (A2), report (M6).
 
 ## Known findings so far (numbers in docs/PLAN.md)
 - One image fixes only the slope ALONG the sun direction. Perfect along-sun slopes give shape corr ≈ 0.85 at best;

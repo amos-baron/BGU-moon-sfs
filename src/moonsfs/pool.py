@@ -124,21 +124,20 @@ SOURCES = {
         photos=[
         ("M106690695R", 36.60, 238.08, 21.41, 21.52),
         ("M109032389L", 21.69, 183.20, 18.38, 28.85),
-        ("M109032389R", 21.69, 182.95, 21.22, 30.75),
         ("M1116323350L", 24.51, 222.29, 1.76, 25.70),
         ("M1118681664L", 22.06, 148.25, 1.76, 23.06),
-        ("M1133996580L", 21.80, 160.63, 1.76, 22.38),
         ("M1136349272R", 40.18, 117.79, 1.16, 39.18),
         ("M1162255356L", 28.59, 224.31, 1.76, 29.90),
+        ("M1164610707L", 22.27, 160.19, 1.76, 22.85),
         ("M1164610707R", 22.32, 159.68, 1.18, 22.06),
         ("M1177564379L", 25.05, 225.20, 1.76, 26.28),
         ("M1192859369L", 27.40, 220.24, 7.04, 32.59),
+        ("M1192859369R", 27.51, 220.52, 4.12, 30.43),
+        ("M1212876723R", 44.79, 112.43, 5.39, 49.92),
         ("M1228162761L", 44.23, 111.79, 4.62, 40.08),
-        ("M1228162761R", 44.36, 111.66, 7.52, 37.69),
-        ("M129086118L", 54.69, 103.67, 1.68, 56.33),
-        ("M129086118R", 54.76, 103.63, 1.14, 53.68),
-        ("M172717297R", 25.10, 147.62, 3.69, 23.44),
-        ("M185684128R", 22.31, 215.41, 1.19, 21.59),
+        ("M1243463429R", 48.08, 108.57, 1.17, 46.98),
+        ("M172717297L", 25.06, 147.76, 0.88, 24.61),
+        ("M172717297R", 25.10, 147.62, 3.69, 23.44)
         ],
     ),
     "E009S3481": dict(
@@ -241,10 +240,11 @@ POOL = [
          single="M1144011424R"),
     dict(id="olcott-b",          title="Olcott highlands B (many photos)", source="E186N1213", window=(5450, 1450, 400, 400),
          single="M1144011424R"),
-    # other NASA photometric sites; window picked automatically (full DTM data, most relief among
-    # the windows covered by the most shots). 2 m DTMs: 500 px = 1 km.
+    # other NASA photometric sites; window picked automatically: full DTM data, most relief after
+    # removing the best-fit plane (what the shape score measures), among the windows covered by the
+    # most shots. 2 m DTMs: 500 px = 1 km.
     dict(id="apollo16", title="Apollo 16 (Descartes highlands) (many photos)", source="E090S0155", window=(12000, 571, 500, 500), single=None),
-    dict(id="apollo17", title="Apollo 17 (massif edge) (many photos)", source="E199N0308", window=(1000, 646, 500, 500), single=None),
+    dict(id="apollo17", title="Apollo 17 (massif edge) (many photos)", source="E199N0308", window=(6500, 1292, 500, 500), single=None),
     dict(id="apollo15sivb", title="Apollo 15 S-IVB impact (mare) (many photos)", source="E009S3481", window=(3200, 616, 400, 400), single=None),
     dict(id="apollo11", title="Apollo 11 (flat mare) (many photos)", source="E010N0230", window=(13000, 537, 500, 500), single=None),
 ]
