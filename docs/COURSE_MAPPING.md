@@ -1,21 +1,42 @@
 # Course mapping
 
-Page numbers = course summary "מבוא לראייה חישובית וביולוגית" (Ofir).
+Page numbers refer to the course summary "מבוא לראייה חישובית וביולוגית" (Ofir).
+Everything that was not course material and not needed by the app has been removed (Lommel-Seeliger
+reflectance, cast-shadow ray marching, the two-light extension, path and DCT integration, the
+lighting condition number, the multi-image real-data scripts, the interactive 3D viewer).
 
-| Code | What it does | Course | Status |
+## The app: photo → heights → comparison
+
+| Step | Code | What it does | Course pages |
 |---|---|---|---|
-| `geometry.normals`, `gradients` | gradient space (p, q), surface normal | p.157 | course |
-| `reflectance.lambert`, `render` | Lambertian image formation, orthographic camera | p.149–156 (BRDF, Lambert), p.154 (orthographic) | course |
-| `reflectance.lommel_seeliger` | lunar-like reflectance | — | NOT course (test of assumptions) |
-| `reflectance.cast_shadow_mask` | cast shadows by ray marching | — | NOT course |
-| `photometric_stereo.solve` | ≥3 images → normals + albedo | p.157 | course |
-| `photometric_stereo` `two_light=True` | 2-image pixels with albedo prior | — | NOT course (extension) |
-| `strips.*` (M4) | characteristic strips from singular points | p.158–161 | course (TODO) |
-| 2.5D representation (normals before depth) | — | p.139 (Marr) | course |
-| `integrate.path_integration` | cumulative sums of slopes | — | NOT course (simple) |
-| `integrate.poisson_dct` | least-squares integration via DCT | — (Fourier p.37–50 is the idea behind it) | NOT course |
-| `craters.rim_map` | −LoG ridges + non-maximum suppression | p.64–67 | course |
-| `craters.hough_circles` | circle Hough transform | p.103–107 | course |
-| `metrics.crater_scores` | precision / recall | p.70 | course |
-| Gaussian smoothing (strips, rim map) | noise reduction | p.63–65 | course |
-| `io.*`, `viz.*`, `prepare_site.py` | PDS/GeoTIFF reading, resampling to a grid, figures | — | plumbing |
+| Camera model | `reflectance.render`, `sfs` | orthographic camera looking straight down | p.15–16, p.154 |
+| Image formation | `reflectance.lambert` | Lambertian, I = ρ max(0, n·L) | p.150–153 |
+| Surface geometry | `geometry.gradients`, `normals` | gradient space (p, q), n = (−p, −q, 1)/√(1+p²+q²) | p.154, p.139–140 |
+| Light direction | `geometry.sun_vector` | direction from two angles | p.155 |
+| Reflectance map | `reflectance.reflectance_map` | R(p, q) for a general source | p.156 |
+| Single-image SFS | `sfs.single_image` | per pixel I = R(p, q). With side lighting, this fixes the slope along the sun direction (the direction characteristic strips run) | p.156, p.158–160 |
+| Smoothing | `ndimage.gaussian_filter` | Gaussian before using brightness | p.63–64 |
+| Needle map → depth | (concept) | Marr's 2.5D sketch: normals first, depth after | p.138–140 |
+| Integration | `integrate.fourier_integration` | Frankot-Chellappa: FFT, derivative ↔ iω·F, least squares (optionally weighted towards the along-sun slopes), inverse FFT | Fourier p.37–50 (p.44, p.49) |
+| Remove slow slope bias | `sfs.single_image(highpass=200)` | high-pass = signal − Gaussian blur | p.63–64, filtering p.37–50 |
+| Hole filling | `integrate.fill_invalid` | repeated 4-neighbour averaging inside shadowed pixels | averaging p.60–61 |
+
+## Also in the library (course material, not used by the app)
+
+| Code | What | Course pages |
+|---|---|---|
+| `photometric_stereo.solve` | ≥3 images → normals + albedo (tested on synthetic data) | p.157 |
+| `strips.*` | full characteristic strips from singular points (TODO, M4) | p.158–161 |
+| `craters.rim_map` | −LoG, threshold, non-maximum suppression | p.65–68, p.124–126 |
+| `craters.hough_circles` | circle Hough transform | p.106–107 |
+| `metrics.crater_scores` | precision / recall | p.70 |
+
+## NOT course material (needed by the app)
+
+| Code | Why |
+|---|---|
+| Cross-sun slope = 0 (in `sfs.single_image`) | one image gives one equation for two unknowns; this is the simplest closure (the course uses strips or more images instead) |
+| Albedo from "the window is flat on average" | ρ is unknown in a single image |
+| `pool.sun_from_subsolar` | sun angles from the photo's metadata (spherical trigonometry) |
+| `metrics.height_errors`, `remove_plane`, `normal_angle_error` | evaluation statistics; plane alignment because one image cannot fix the absolute tilt |
+| `io`, `viz`, `pipeline`, `pool`, `scripts/app.py` | reading PDS files, figures, the app |

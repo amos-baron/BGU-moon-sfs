@@ -1,59 +1,56 @@
-# moon-sfs — lunar crater topography from shading
+# moon-sfs — lunar terrain from one photo (shape from shading)
 
 Course project, *Introduction to Computational and Biological Vision* (BGU).
 
-Recover the height of the lunar surface from images (**photometric stereo**, and single-image
-**characteristic strips**), find craters (**LoG + Hough circles**), and score everything against
-real **LROC NAC** elevation models.
-
-![synthetic baseline](docs/img/synthetic_baseline.png)
-*Synthetic baseline: 3 rendered images (top), ground truth, recovered heights with detected craters,
-error, albedo. Height correlation 0.996, normals 0.8° mean error.*
+Pick a top-down LROC NAC photo of the Moon. From that **one black-and-white photo and the sun
+direction**, the app reconstructs the terrain heights (shape from shading). It then shows them next
+to NASA's elevation model (DTM) of the same spot, plus the difference.
 
 ## Quick start
 ```bash
 python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 pip install -e .
-pytest -q                                                 # 10 pass, 2 skip (M4 not implemented)
-python scripts/run_synthetic.py                           # -> results/synthetic/
+pytest -q
+# data (≈ 250 MB, once): see docs/DATA_GUIDE.md
+python scripts/app.py
 ```
-Try what breaks it:
-```bash
-python scripts/run_synthetic.py --lights "40,90 60,90 30,270" --out results/equatorial   # sun only E/W
-python scripts/run_synthetic.py --model lommel-seeliger --shadows --noise 0.02 --albedo 0.3 --out results/hard
-python scripts/run_synthetic.py --integrator path --out results/path
-```
+The app has three parts:
+- **Left:** the photo pool, the selected photo (with the sun direction) and the scores.
+- **Right:** six fixed 3D views (south, east, north, west, low south-east, above).
+- **Buttons:** switch between **Real (NASA DTM)**, **Reconstruction (ours)** and **Difference**.
 
-## Real data
-See **`docs/DATA_GUIDE.md`** for what to download and exactly what to feed each script.
-```bash
-python scripts/render_from_dtm.py data/raw/<NAC_DTM>.TIF --window ROW COL 512 512     # M2
-python scripts/prepare_site.py --dtm ... --images ... --azimuths ...                  # M3
-python scripts/run_real.py data/processed/site1.npz --ls-correct                      # M3
-```
+The views are rendered once per photo (~10 s) and cached in `results/app/<id>/`. There is no live
+3D rotation, which keeps it light on a laptop.
+
+`python scripts/app.py --all` builds every photo without opening a window and prints a score table.
+
+## How it works (course pages in brackets)
+1. **Image formation.** Lambertian reflectance, I = ρ(n·L) [p.150–153]. Orthographic nadir camera [p.15–16, p.154].
+2. **One image → slopes.** Each pixel gives one equation I = R(p, q) [reflectance map, p.156]. Lit from the side, this fixes the slope *along* the sun direction, which is the direction characteristic strips run [p.158–160].
+3. **Slopes → heights.** Fourier (Frankot-Chellappa) integration, using the derivative property of the Fourier transform [p.37–50]. Before integrating, the slow (> 1 km) part of the slopes is removed with a Gaussian high-pass [p.63–64]. The least-squares fit also trusts the measured along-sun slopes more than the guessed cross-sun slopes.
+4. **Comparison** with the NASA DTM on the same 5 m grid.
+
+Full mapping, including what is not course material: `docs/COURSE_MAPPING.md`.
+
+## Results (8 photos, ARISTARCH12 site, 2 × 2 km windows)
+Two scores per photo:
+- **App score:** our heights, tilted to NASA's tilt, vs NASA. 0.66–0.98 here; the median over 74 windows along the strip is 0.91.
+- **Shape only:** the tilt is removed from both, and only the bumps and craters are compared. −0.05 to 0.95 here; the median over 74 windows is 0.64.
+
+See `docs/PLAN.md` → Results log.
+
+## Honest limitations
+- **One image cannot see slopes across the sun direction.** Even with NASA's true along-sun slopes, the shape score tops out at ≈ 0.85. Most of our loss comes from brightness being an imperfect measure of slope.
+- **Albedo changes are read as slopes.** A bright crater floor becomes a hill (the "Fresh bright crater" sample).
+- **The Moon is not Lambertian.** Height amplitude can be off by ×0.3–3.
+- **Absolute tilt is not recoverable from one 2 km image.** The best-fit plane is removed before comparing; the raw error is reported too.
 
 ## Documents
 | File | Contents |
 |---|---|
-| `CLAUDE.md` | conventions and working rules (read by Claude Code) |
-| `docs/PLAN.md` | problem, approach, milestones, schedule, risks, **results log** |
-| `docs/DATA_GUIDE.md` | downloading LROC data, checking sun geometry, building inputs |
-| `docs/COURSE_MAPPING.md` | every function ↔ course page, and what is not course material |
+| `CLAUDE.md` | conventions and working rules |
+| `docs/PLAN.md` | approach, milestones, results log |
+| `docs/DATA_GUIDE.md` | what to download, adding photos to the pool |
+| `docs/COURSE_MAPPING.md` | every algorithm ↔ course page |
 | `docs/SOURCES.md` | data URLs and literature |
-
-## Status
-| Milestone | |
-|---|---|
-| M1 synthetic photometric stereo | ✅ |
-| M2 real DTM + rendered light | code ✅, needs a downloaded DTM |
-| M3 real NAC_PHO images | plumbing ✅ (tested on fake GeoTIFFs), needs a site |
-| M4 characteristic strips | TODO — algorithm and steps in `src/moonsfs/strips.py` |
-| M5 experiments · M6 report | TODO |
-
-## Honest limitations so far
-- Only synthetic data has been run. Nothing here has touched a real LROC file yet.
-- Pixels shadowed in any image have no photometric-stereo solution; they are interpolated.
-- Sun directions that are nearly coplanar (typical near the equator) make the method fail.
-  Check `photometric_stereo.lighting_conditioning` before choosing a site.
-- The Moon is not Lambertian; on synthetic Lommel-Seeliger data the normal error rises from 0.8° to ~5°.

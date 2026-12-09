@@ -2,18 +2,17 @@
 
 ## What this project is
 A course project for **"Introduction to Computational and Biological Vision" (BGU)**.
-Goal: recover lunar crater topography (a height map) from images by **shape from shading**,
-mainly **photometric stereo** (≥3 images, different sun directions), plus **characteristic strips**
-(single image), then detect craters with **LoG + Hough circles**, and score everything against
-real LROC NAC elevation models (DTMs).
-
-The full plan with milestones is in `docs/PLAN.md`. Read it before starting a task.
+It is an app (`scripts/app.py`). Pick a top-down LROC NAC photo from a pool; it reconstructs the heights from
+**that one photo + the sun direction** (shape from shading), then shows the NASA DTM, our reconstruction and
+the difference, each in 6 fixed 3D views (no live rotation: too slow on the user's laptop).
+Plan and results: `docs/PLAN.md`. Read it before starting a task.
 
 ## Hard constraint: use course methods where possible
 The grade depends on using methods taught in the course. Page references (`p.XX`) point to the
 course summary ("מבוא לראייה חישובית וביולוגית", Ofir's summary). Mapping: `docs/COURSE_MAPPING.md`.
 - When adding an algorithm, put its course page in the docstring, or say explicitly **NOT course material**.
 - Prefer implementing course algorithms ourselves (numpy) over calling a library that hides them.
+- Do not add non-course code unless the app needs it (the user asked for a lean, course-only codebase).
   Libraries are fine for I/O, plotting, FFT/DCT, and clearly non-course plumbing.
 
 ## Conventions (do not break)
@@ -25,23 +24,22 @@ course summary ("מבוא לראייה חישובית וביולוגית", Ofir'
 
 ## Layout
 ```
-src/moonsfs/        library (geometry, synthetic, reflectance, photometric_stereo, integrate,
-                    strips [TODO M4], craters, metrics, io, viz)
-scripts/            run_synthetic.py (M1), render_from_dtm.py (M2), prepare_site.py + run_real.py (M3)
+src/moonsfs/        geometry, reflectance (Lambert, R(p,q)), sfs (single image), integrate (Fourier),
+                    pool (photo catalogue + sun angles), pipeline (compare + figures), viz, io, metrics,
+                    photometric_stereo, craters, strips [TODO M4], synthetic (test terrain)
+scripts/app.py      the app (Tk window; --all builds everything headless)
 tests/              pytest; test_strips.py = acceptance tests for M4 (skip until implemented)
 docs/               PLAN, SOURCES, DATA_GUIDE, COURSE_MAPPING, img/
-data/raw/           downloaded PDS/GeoTIFF files  (git-ignored, can be GBs)
-data/processed/     .npz stacks from prepare_site.py (git-ignored)
-results/            figures + report.json per run (git-ignored)
+data/raw/           downloaded PDS/GeoTIFF files  (git-ignored)
+results/app/<id>/   cached views + report.json per pool photo (git-ignored)
 ```
 
 ## Commands
 ```bash
 pip install -r requirements.txt && pip install -e .
 pytest -q                                   # must stay green
-python scripts/run_synthetic.py             # sanity check, ~3 s, writes results/synthetic/
-python scripts/render_from_dtm.py data/raw/<DTM>.TIF --window ROW COL 512 512
-python scripts/prepare_site.py --preview data/raw/<file>.TIF
+python scripts/app.py                       # the app
+python scripts/app.py --all [--rebuild]     # build all pool photos, print score table
 ```
 
 ## How to work here
@@ -53,15 +51,16 @@ python scripts/prepare_site.py --preview data/raw/<file>.TIF
 - Be honest in docs and the report: if something doesn't work, record it with the numbers.
 
 ## Current status (update this when it changes)
-- M0 setup ✅ · M1 synthetic photometric stereo ✅ · M2 real DTM + rendered light: code ✅, first real run ✅ (ARISTARCH12, see PLAN results log); crater detection fails on real terrain
-- M3 real NAC_PHO images: plumbing ✅ (tested on fake GeoTIFFs), needs a real site
-- M4 characteristic strips: **TODO** (`src/moonsfs/strips.py` has the algorithm and steps)
-- M5 experiments, M6 report: TODO
+- App ✅: 8 pool photos from ARISTARCH12 (one NAC image, sun inc 54.4°, az 112°, verified).
+  Median over 74 windows: app score 0.91, shape-only 0.64. The user prefers the app score as the headline; show both.
+- Library: photometric stereo ✅ (synthetic test), crater detection (works on synthetic, fails on real terrain),
+  characteristic strips **TODO** (M4).
+- Next: more sites in the pool (A2), report (M6).
 
-## Known findings so far (synthetic, see docs/PLAN.md for numbers)
-- Integration is the weak link: pixels shadowed in some image have no solution; filling them
-  (`integrate.fill_invalid`) matters a lot. Poisson (DCT) beats path integration under noise.
-- Coplanar sun directions (sun only E/W, typical near the lunar equator) make photometric stereo
-  ill-posed: `photometric_stereo.lighting_conditioning` → huge. Check this BEFORE downloading a site.
+## Known findings so far (numbers in docs/PLAN.md)
+- One image fixes only the slope ALONG the sun direction. Perfect along-sun slopes give shape corr ≈ 0.85 at best;
+  most of the loss is brightness → slope (corr 0.82). Benchmark: 74 windows, numbers in PLAN.md.
+- Albedo changes are read as slopes: a bright crater floor becomes a hill.
+- Fill shadowed pixels before integrating (`integrate.fill_invalid`), or the whole surface is corrupted.
+- A small constant slope bias integrates into a big tilt → compare after plane alignment, and report raw too.
 - Hough on the **height map** works; on the shaded image it doesn't (gradients point to the sun).
-- A small constant normal bias integrates into a big tilt → report heights also with `detrend=True`.

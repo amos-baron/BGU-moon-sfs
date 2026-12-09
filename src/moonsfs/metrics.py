@@ -1,4 +1,6 @@
-"""Evaluation against ground truth."""
+"""Evaluation against ground truth. Error measures (RMSE, correlation, angle between normals,
+least-squares plane removal) are plain evaluation statistics, NOT course algorithms; only the
+crater precision / recall is course material (p.70)."""
 import numpy as np
 
 

@@ -1,16 +1,12 @@
-"""From slopes (p, q) to heights Z. NOT course material (the course stops at the 2.5D
-needle map, p.139) — but every shape-from-shading pipeline needs it.
+"""From slopes (p, q) to heights Z (needle map / 2.5D sketch -> depth, course p.138-140).
 
-Two methods:
-  path_integration  ... simplest: cumulative sums along rows/columns, averaged over 2 paths.
-                         Easy to explain; errors accumulate along the path.
-  poisson_dct       ... least-squares: find Z whose gradient is closest to (p, q).
-                         Solves laplacian(Z) = div(p, q) with Neumann boundaries via the
-                         discrete cosine transform (Simchony et al. 1990). Same idea as
-                         Frankot-Chellappa (Fourier, course p.37-50) without assuming periodicity.
+fourier_integration: Frankot-Chellappa. Built only from the Fourier transform and its derivative
+property  d/dx f  <->  i*w*F(w)  (course p.37-50, properties table p.44, 2D p.49): transform p and
+q, find the Z whose derivative spectrum is closest to them (least squares), transform back.
+The paper itself is not in the course; every step it uses is.
 """
 import numpy as np
-from scipy.fft import dctn, idctn
+from scipy import ndimage
 
 
 def _to_pixel_grads(p, q, px):
@@ -18,51 +14,52 @@ def _to_pixel_grads(p, q, px):
     return p * px, -q * px
 
 
-def path_integration(p, q, px=1.0):
-    gx, gy = _to_pixel_grads(p, q, px)          # dZ/dcol, dZ/drow
-    H, W = p.shape
-    # path A: down the first column, then along every row
-    za = np.zeros((H, W))
-    za[1:, 0] = np.cumsum((gy[1:, 0] + gy[:-1, 0]) / 2)
-    za[:, 1:] = za[:, :1] + np.cumsum((gx[:, 1:] + gx[:, :-1]) / 2, axis=1)
-    # path B: along the first row, then down every column
-    zb = np.zeros((H, W))
-    zb[0, 1:] = np.cumsum((gx[0, 1:] + gx[0, :-1]) / 2)
-    zb[1:, :] = zb[:1, :] + np.cumsum((gy[1:, :] + gy[:-1, :]) / 2, axis=0)
-    Z = (za + zb) / 2
-    return Z - Z.mean()
+def fourier_integration(p, q, px=1.0, along=None, cross_weight=1.0):
+    """Frankot-Chellappa integration with the FFT (course p.37-50; derivative property p.44).
 
+    In the Fourier domain  F{dZ/dx} = i*wx*Zh  and  F{dZ/dy} = i*wy*Zh.  Given measured slope
+    spectra Gx, Gy, the least-squares Zh minimising |i wx Zh - Gx|^2 + |i wy Zh - Gy|^2 is
+        Zh = (-i wx Gx - i wy Gy) / (wx^2 + wy^2)       (Zh at w = 0 is the unknown mean height).
+    The FFT assumes a periodic image, so the slopes are first mirrored (Z extended as an even
+    function), which removes the jump at the borders.
 
-def poisson_dct(p, q, px=1.0):
-    """Least squares  min_Z ||D Z - g||^2  with forward differences D and Neumann boundaries.
-    Normal equations D^T D Z = D^T g are diagonalised by the 2D DCT-II."""
-    gx, gy = _to_pixel_grads(p, q, px)              # central slopes at pixel centres
+    Weighted version: write the slope as a component along a direction `along` (unit (east, north)
+    vector, with frequency a = w.along) and one across it (b = w.across). Weighting the
+    across-equation by cross_weight = lam gives the least-squares solution
+        Zh = (-i a Ga - i lam b Gb) / (a^2 + lam b^2).
+    lam = 1 is the plain version above. lam < 1 trusts the along-direction slopes more. Single-image
+    SFS uses this, because it measures only the slope along the sun direction (sfs.py)."""
+    gx, gy = _to_pixel_grads(p, q, px)              # dZ/dcol, dZ/drow
     H, W = p.shape
-    # slopes at forward-difference positions (between pixel i and i+1)
-    fx = (gx[:, :-1] + gx[:, 1:]) / 2               # (H, W-1)
-    fy = (gy[:-1, :] + gy[1:, :]) / 2               # (H-1, W)
-    b = np.zeros((H, W))                            # b = D^T g
-    b[:, 1:] += fx; b[:, :-1] -= fx
-    b[1:, :] += fy; b[:-1, :] -= fy
-    B = dctn(b, type=2, norm="ortho")
-    yy, xx = np.mgrid[0:H, 0:W]
-    lam = (2 - 2 * np.cos(np.pi * xx / W)) + (2 - 2 * np.cos(np.pi * yy / H))   # eigenvalues of D^T D
-    lam[0, 0] = 1.0
-    Zh = B / lam
+    # even extension of Z  ->  dZ/dcol is odd across the column mirror, even across the row mirror
+    gx = np.block([[gx, -gx[:, ::-1]], [gx[::-1], -gx[::-1, ::-1]]])
+    gy = np.block([[gy, gy[:, ::-1]], [-gy[::-1], -gy[::-1, ::-1]]])
+    wx = 2 * np.pi * np.fft.fftfreq(2 * W)[None, :]
+    wy = 2 * np.pi * np.fft.fftfreq(2 * H)[:, None]
+    Gx, Gy = np.fft.fft2(gx), np.fft.fft2(gy)
+    if along is None:
+        along, cross_weight = (1.0, 0.0), 1.0
+    dc, dr = along[0], -along[1]                    # the direction in pixel (col, row) axes
+    a, b = wx * dc + wy * dr, -wx * dr + wy * dc    # frequency along / across
+    Ga, Gb = Gx * dc + Gy * dr, -Gx * dr + Gy * dc  # slope spectra along / across
+    den = a ** 2 + cross_weight * b ** 2
+    den[0, 0] = 1.0
+    Zh = (-1j * a * Ga - 1j * cross_weight * b * Gb) / den
     Zh[0, 0] = 0.0
-    Z = idctn(Zh, type=2, norm="ortho")
+    Z = np.real(np.fft.ifft2(Zh))[:H, :W]
     return Z - Z.mean()
 
 
 def fill_invalid(a, valid, iters=500):
     """Fill pixels where `valid` is False by repeated neighbour averaging (harmonic inpainting).
+    Each step is a 4-neighbour averaging filter (smoothing by local averaging, course p.60-61)
+    applied only inside the holes; the hole-filling use itself is NOT a course algorithm.
     Use on p and q before integrating: pixels lit in fewer than 3 images have no photometric
     stereo solution, and leaving them at 0 corrupts the whole integrated surface."""
     out = np.where(valid, a, 0.0).astype(float)
     if valid.all():
         return out
     # start from the nearest valid value, then smooth inside the holes only
-    from scipy import ndimage
     idx = ndimage.distance_transform_edt(~valid, return_distances=False, return_indices=True)
     out = out[idx[0], idx[1]]
     hole = ~valid

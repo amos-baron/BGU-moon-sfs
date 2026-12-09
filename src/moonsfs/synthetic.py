@@ -38,16 +38,3 @@ def crater_terrain(size=256, px=2.0, n_craters=(6, 10), radius_px=(6, 32), depth
         craters.append(dict(row=r0, col=c0, r_px=R, depth_m=depth))
     return Z, craters
 
-
-def albedo_map(shape, amount=0.0, n_blobs=8, seed=0):
-    """Spatially varying albedo: 1 +- `amount` in smooth Gaussian blobs (amount=0 -> uniform)."""
-    if amount == 0:
-        return np.ones(shape)
-    rng = np.random.default_rng(seed + 1000)
-    rows, cols = np.mgrid[0:shape[0], 0:shape[1]].astype(float)
-    A = np.ones(shape)
-    for _ in range(n_blobs):
-        r0, c0 = rng.uniform(0, shape[0]), rng.uniform(0, shape[1])
-        s = rng.uniform(0.05, 0.2) * shape[0]
-        A += rng.uniform(-amount, amount) * np.exp(-((rows - r0) ** 2 + (cols - c0) ** 2) / (2 * s * s))
-    return np.clip(A, 0.2, None)

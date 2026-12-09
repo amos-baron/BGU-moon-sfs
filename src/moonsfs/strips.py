@@ -1,4 +1,4 @@
-"""Single-image shape from shading by characteristic strips (course p.158-161).  *** TODO ***
+"""Single-image shape from shading by characteristic strips (course p.158-161; R(p,q) p.156).  *** TODO ***
 
 This is milestone M4 in docs/PLAN.md — intentionally left for you to implement.
 
@@ -10,9 +10,9 @@ at a starting point, march along a characteristic curve with arc parameter s:
 
 where R_p, R_q are partial derivatives of the reflectance map at the current (p, q)
 (for Lambertian: R(p,q) = (-p Lx - q Ly + Lz) / sqrt(1 + p^2 + q^2)),
-and I_x, I_y are image derivatives (smooth the image first — course p.63-65).
+and I_x, I_y are image derivatives (smooth the image first — Gaussian, course p.63-64).
 
-Starting points (course p.160-161): the brightest points ("singular points") have n = L,
+Starting points (course p.161): the brightest points ("singular points") have n = L,
 so (p, q) there is known: p0 = -Lx/Lz, q0 = -Ly/Lz. At the singular point the gradient is
 zero and the march cannot move, so start on a SMALL CIRCLE around it (radius ~2-3 px),
 with (p, q) on the circle approximated from the local quadratic shape, and launch one

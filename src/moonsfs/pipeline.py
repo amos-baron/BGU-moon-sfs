@@ -1,0 +1,64 @@
+"""One photo + sun direction -> our height map -> comparison with the NASA DTM -> figures.
+
+Alignment: heights from shading are only defined up to a constant, and a single image cannot fix
+the absolute tilt of a 2 km window (a tiny slope bias integrates into a big tilt). So before
+comparing, we subtract the best-fit plane of (ours - NASA) from ours: 3 numbers, no reshaping.
+The report gives the errors both with and without this alignment.
+
+Two correlation scores:
+  corr_aligned ("app score"): ours, tilted to NASA's tilt, vs NASA. It includes NASA's overall
+                slope, so on strongly tilted ground it is high even if the bumps don't match.
+  corr_shape  ("shape only"): the tilt is removed from each surface separately, and only the
+                bumps/craters are compared. Stricter.
+"""
+import json
+import os
+import numpy as np
+from . import sfs, metrics, viz
+
+VERSION = 2          # bump when the method or the figures change: the app then rebuilds its cache
+
+
+def compare(I, Z_true, L, px):
+    """Run single-image SFS and compare. Returns (Z_real, Z_ours_aligned, difference, report)."""
+    Zt = np.nan_to_num(Z_true, nan=np.nanmean(Z_true))
+    Zt = Zt - Zt.mean()
+    Zr, valid, rho = sfs.single_image(I, L, px)
+    diff = metrics.remove_plane(Zr - Zt)              # aligned difference (ours - NASA)
+    Za = Zt + diff
+    raw = metrics.height_errors(Zr, Zt)
+    rep = dict(
+        corr_aligned=float(np.corrcoef(Za.ravel(), Zt.ravel())[0, 1]),
+        # shape only: tilt removed from EACH surface, so NASA's tilt is not credited to us
+        corr_shape=metrics.height_errors(Zr, Zt, detrend=True)["corr"],
+        rmse_aligned_m=float(np.sqrt(np.mean(diff ** 2))),
+        rmse_raw_m=raw["rmse_m"],
+        corr_raw=raw["corr"],
+        nasa_relief_std_m=float(Zt.std()),
+        nasa_relief_range_m=float(np.ptp(Zt)),
+        shadow_fraction=float(1 - valid.mean()),
+        albedo=rho,
+    )
+    return Zt, Za, diff, rep
+
+
+def run_sample(sample, data, out_dir):
+    """data = pool.load(sample). Writes photo.png, real_k.png, ours_k.png, diff_k.png and
+    report.json into out_dir. Returns the report."""
+    os.makedirs(out_dir, exist_ok=True)
+    Zt, Za, diff, rep = compare(data["image"], data["Z"], data["L"], data["px"])
+    rep.update(version=VERSION, id=sample["id"], title=sample["title"], site=data["site"], window=list(sample["window"]),
+               px_m=data["px"], incidence_deg=data["incidence"], azimuth_deg=data["azimuth"],
+               lat=data["lat"], lon=data["lon"])
+    viz.photo(data["image"], data["incidence"], data["azimuth"], os.path.join(out_dir, "photo.png"))
+    lo, hi = min(Zt.min(), Za.min()), max(Zt.max(), Za.max())
+    pad = 0.05 * (hi - lo)
+    zlim = (lo - pad, hi + pad)
+    half = (zlim[1] - zlim[0]) / 2                    # same vertical scale for the difference
+    viz.surface_views(Zt, data["px"], os.path.join(out_dir, "real"), zlim)
+    viz.surface_views(Za, data["px"], os.path.join(out_dir, "ours"), zlim)
+    m = max(np.abs(diff).max(), 1e-6)
+    viz.surface_views(diff, data["px"], os.path.join(out_dir, "diff"), (-half, half), cmap="coolwarm", clim=(-m, m))
+    with open(os.path.join(out_dir, "report.json"), "w") as f:
+        json.dump(rep, f, indent=2)
+    return rep

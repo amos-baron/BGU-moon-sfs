@@ -5,10 +5,10 @@ CONVENTIONS (used everywhere in this package — keep them!)
   * x = east  = +col direction.   y = north = -row direction.   z = up.
   * Heights Z and pixel size `px` are in metres. Slopes p, q are dimensionless (m/m).
         p = dZ/dx (east),  q = dZ/dy (north)
-  * Surface normal (course p.157):  n = (-p, -q, 1) / sqrt(1 + p^2 + q^2)
+  * Gradient space and surface normal (course p.154; tangent plane / normal p.139-140):  n = (-p, -q, 1) / sqrt(1 + p^2 + q^2)
   * Sun direction L (unit vector pointing FROM the surface TO the sun), from
         incidence i (angle from zenith) and azimuth phi (degrees clockwise from north):
-        L = (sin i sin phi,  sin i cos phi,  cos i)
+        L = (sin i sin phi,  sin i cos phi,  cos i)     (direction representations, course p.155)
 """
 import numpy as np
 
