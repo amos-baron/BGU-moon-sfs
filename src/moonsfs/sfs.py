@@ -60,3 +60,32 @@ def single_image(I, L, px=1.0, sigma=1.0, shadow_frac=0.05, highpass=200, cross_
         s = s - ndimage.gaussian_filter(s, highpass, mode="reflect")
     Z = fourier_integration(s * u[0], s * u[1], px, along=u, cross_weight=cross_weight)
     return Z, valid, float(rho)
+
+
+def multi_image(images, lights, px=1.0, normalize=True, shadow_rel=0.1):
+    """Photometric stereo from K >= 3 photos of the same spot (course p.157), then Fourier
+    integration (p.37-50). images: (K, H, W) on one grid (NaN = no data); lights: (K, 3) sun vectors.
+
+    Each pixel gets K equations I_k = rho * (n . L_k), so its albedo rho is solved together with
+    its normal. Albedo changes no longer look like slopes, and the cross-sun slope is measured
+    rather than guessed. Pixels dark in an image (shadow) or without data skip that image; a
+    pixel needs >= 3 usable images.
+
+    normalize: scale each photo so that its mean is cos(i_k), the "flat on average" assumption
+    already used for one photo. Needed on the real Moon: the same ground looks brighter or darker
+    at different phase angles (the lunar phase function, NOT course material), and that would
+    otherwise read as a tilt.
+    Returns (Z [m, mean 0], valid mask, albedo)."""
+    from . import photometric_stereo
+    from .geometry import slopes_from_normals
+    I = np.array(images, float)
+    Lm = np.asarray(lights, float)
+    if normalize:
+        I = I / np.nanmean(I, axis=(1, 2), keepdims=True) * Lm[:, 2, None, None]
+    thr = shadow_rel * np.nanmedian(I)
+    I = np.nan_to_num(I, nan=0.0)                       # no data -> treated like a shadow (skipped)
+    n, albedo, valid = photometric_stereo.solve(I, Lm, shadow_thresh=thr)
+    p, q = slopes_from_normals(n)
+    p = fill_invalid(np.clip(p, -3, 3), valid)
+    q = fill_invalid(np.clip(q, -3, 3), valid)
+    return fourier_integration(p, q, px), valid, albedo

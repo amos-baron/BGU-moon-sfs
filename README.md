@@ -25,6 +25,16 @@ The views are rendered once per photo (~10 s) and cached in `results/app/<id>/`.
 
 `python scripts/app.py --all` builds every photo without opening a window and prints a score table.
 
+**Multi-photo sample (photometric stereo).** "Olcott highlands" has 23 photos of the same 2 km spot
+under different suns. A second button row switches between **1 photo** and **All photos
+(photometric stereo, course p.157)**. It needs a one-time `python scripts/app.py --fetch` (~20 min):
+this reads just that window from NASA's server, not the multi-GB files.
+
+| Olcott highlands (2 km) | App score | Shape only | RMSE |
+|---|---|---|---|
+| 1 photo | 0.90 | 0.64 | 28 m |
+| 11 photos, photometric stereo | **0.97** | **0.89** | **16 m** |
+
 ## How it works (course pages in brackets)
 1. **Image formation.** Lambertian reflectance, I = ρ(n·L) [p.150–153]. Orthographic nadir camera [p.15–16, p.154].
 2. **One image → slopes.** Each pixel gives one equation I = R(p, q) [reflectance map, p.156]. Lit from the side, this fixes the slope *along* the sun direction, which is the direction characteristic strips run [p.158–160].

@@ -1,15 +1,20 @@
 """Moon shape-from-shading app.
 
-Pick a photo from the pool. The app reconstructs the terrain from that one top-down photo and the
-sun direction, then shows 6 fixed 3D views of each of:
+Pick a sample from the pool. The app reconstructs the terrain from top-down photos and the sun
+direction, then shows 6 fixed 3D views of each of:
   * Real            - NASA LROC elevation model (DTM)
-  * Reconstruction  - ours, from the photo only
+  * Reconstruction  - ours
   * Difference      - ours minus NASA (same vertical scale)
 
-Views are rendered once per photo and cached in results/app/<id>/, so there is no live 3D.
+Most samples have one photo (single-image shape from shading). Multi-photo samples (an LROC
+photometric site) also offer "All photos": photometric stereo (course p.157). Switch with the
+"1 photo / All photos" buttons.
+
+Views are rendered once per sample and cached in results/app/<id>/, so there is no live 3D.
 
     python scripts/app.py                  # window
-    python scripts/app.py --all            # no window: build every photo, print a score table
+    python scripts/app.py --fetch          # one-time: read the multi-photo windows from NASA (~20 min)
+    python scripts/app.py --all            # no window: build every sample, print a score table
     python scripts/app.py --rebuild        # ignore the cache
 """
 import argparse
@@ -23,6 +28,9 @@ from moonsfs import pool, pipeline  # noqa: E402
 
 OUT = os.path.join(ROOT, "results", "app")
 MODES = [("real", "Real (NASA DTM)"), ("ours", "Reconstruction (ours)"), ("diff", "Difference (ours − NASA)")]
+# file prefix per (method, mode)
+FILES = {("single", "real"): "real", ("single", "ours"): "ours", ("single", "diff"): "diff",
+         ("ps", "real"): "real", ("ps", "ours"): "ps", ("ps", "diff"): "psdiff"}
 
 
 def build(sample, rebuild=False):
@@ -32,24 +40,50 @@ def build(sample, rebuild=False):
     if not rebuild and os.path.exists(rep_path) and os.path.exists(os.path.join(out, "diff_5.png")):
         with open(rep_path) as f:
             rep = json.load(f)
-        if rep.get("version") == pipeline.VERSION:
+        fresh = rep.get("version") == pipeline.VERSION
+        if pool.is_multi(sample):                    # rebuild when more photos have been fetched
+            fresh &= rep.get("n_cached") == pool.cached_photo_count(sample, ROOT)
+        if fresh:
             return out, rep
-    return out, pipeline.run_sample(sample, pool.load(sample, ROOT), out)
+    n_cached = pool.cached_photo_count(sample, ROOT) if pool.is_multi(sample) else None
+    rep = pipeline.run_sample(sample, pool.load(sample, ROOT), out)
+    if n_cached is not None:
+        rep["n_cached"] = n_cached
+        with open(os.path.join(out, "report.json"), "w") as f:
+            json.dump(rep, f, indent=2)
+    return out, rep
 
 
 def run_all(rebuild):
-    samples = pool.available(ROOT)
-    print(f"{'photo':<34}{'corr':>7}{'shape':>7}{'RMSE m':>9}{'relief m':>10}")
-    for s in samples:
+    print(f"{'sample':<36}{'corr':>7}{'shape':>7}{'RMSE m':>9}{'relief m':>10}")
+    for s in pool.available(ROOT):
         _, r = build(s, rebuild)
-        print(f"{s['title']:<34}{r['corr_aligned']:>7.2f}{r['corr_shape']:>7.2f}{r['rmse_aligned_m']:>9.1f}{r['nasa_relief_std_m']:>10.1f}")
+        rows = [("1 photo", r)] + ([(f"{r['ps']['n_photos']} photos (PS)", r["ps"])] if "ps" in r else [])
+        for name, x in rows:
+            label = f"{s['title']} - {name}" if "ps" in r else s["title"]
+            print(f"{label:<36}{x['corr_aligned']:>7.2f}{x['corr_shape']:>7.2f}{x['rmse_aligned_m']:>9.1f}{x['nasa_relief_std_m']:>10.1f}")
+
+
+def run_fetch():
+    for s in pool.POOL:
+        if pool.is_multi(s):
+            print(f"Fetching '{s['title']}' from NASA (window only; resumes if interrupted)...")
+            pool.fetch(s, ROOT)
+
+
+def _scores(x):
+    return (f"  height correlation  {x['corr_aligned']:6.2f}\n"
+            f"    shape only        {x['corr_shape']:6.2f}\n"
+            f"  RMSE (aligned)      {x['rmse_aligned_m']:6.1f} m\n"
+            f"  RMSE (raw)          {x['rmse_raw_m']:6.1f} m")
 
 
 def run_gui(rebuild):
     import tkinter as tk
     samples = pool.available(ROOT)
     if not samples:
-        sys.exit("No pool photos on disk. Download the files listed in docs/DATA_GUIDE.md into data/raw/.")
+        sys.exit("No pool data on disk. See docs/DATA_GUIDE.md (and run --fetch for multi-photo samples).")
+    missing = [s["title"] for s in pool.POOL if s not in samples]
 
     root = tk.Tk()
     root.title("Moon shape from shading: NASA vs ours")
@@ -58,34 +92,44 @@ def run_gui(rebuild):
     right = tk.Frame(root, padx=8, pady=8)
     right.grid(row=0, column=1, sticky="nsew")
 
-    tk.Label(left, text="Photos", font=("Segoe UI", 11, "bold")).pack(anchor="w")
-    lb = tk.Listbox(left, height=len(samples), width=34, exportselection=False, font=("Segoe UI", 10))
+    tk.Label(left, text="Samples", font=("Segoe UI", 11, "bold")).pack(anchor="w")
+    lb = tk.Listbox(left, height=len(samples), width=36, exportselection=False, font=("Segoe UI", 10))
     for s in samples:
         lb.insert("end", s["title"])
     lb.pack(anchor="w")
+    if missing:
+        tk.Label(left, text=f"not downloaded: {', '.join(missing)}\n(run: python scripts/app.py --fetch)",
+                 fg="gray40", justify="left", font=("Segoe UI", 8)).pack(anchor="w")
     photo_lbl = tk.Label(left)
     photo_lbl.pack(pady=(10, 4))
     info = tk.Label(left, justify="left", anchor="w", font=("Consolas", 9))
     info.pack(anchor="w")
 
-    mode = tk.StringVar(value="real")
+    mode, method = tk.StringVar(value="real"), tk.StringVar(value="single")
     bar = tk.Frame(right)
     bar.grid(row=0, column=0, columnspan=3, sticky="w")
     for key, text in MODES:
         tk.Radiobutton(bar, text=text, variable=mode, value=key, indicatoron=False, width=24, pady=4,
                        font=("Segoe UI", 10), command=lambda: show()).pack(side="left", padx=2)
+    mbar = tk.Frame(right)
+    mbar.grid(row=1, column=0, columnspan=3, sticky="w", pady=(4, 0))
+    method_buttons = [tk.Radiobutton(mbar, text=t, variable=method, value=k, indicatoron=False, width=24, pady=2,
+                                     font=("Segoe UI", 9), command=lambda: show())
+                      for k, t in (("single", "1 photo (single-image SFS)"), ("ps", "All photos (photometric stereo)"))]
     status = tk.Label(right, anchor="w", fg="gray30")
-    status.grid(row=1, column=0, columnspan=3, sticky="w", pady=(4, 4))
+    status.grid(row=2, column=0, columnspan=3, sticky="w", pady=(4, 4))
     cells = [tk.Label(right, bd=1, relief="solid") for _ in range(6)]
     for k, c in enumerate(cells):
-        c.grid(row=2 + k // 3, column=k % 3, padx=2, pady=2)
+        c.grid(row=3 + k // 3, column=k % 3, padx=2, pady=2)
 
-    state = dict(out=None, imgs={})
+    state = dict(out=None, rep=None, imgs={})
 
     def show():
         if not state["out"]:
             return
-        imgs = [tk.PhotoImage(file=os.path.join(state["out"], f"{mode.get()}_{k}.png")) for k in range(6)]
+        m = method.get() if "ps" in state["rep"] else "single"
+        prefix = FILES[(m, mode.get())]
+        imgs = [tk.PhotoImage(file=os.path.join(state["out"], f"{prefix}_{k}.png")) for k in range(6)]
         for c, im in zip(cells, imgs):
             c.configure(image=im)
         state["imgs"]["views"] = imgs                 # keep references alive
@@ -99,17 +143,23 @@ def run_gui(rebuild):
         root.configure(cursor="watch"); root.update()
         out, r = build(s, rebuild)
         root.configure(cursor="")
-        state["out"] = out
+        state["out"], state["rep"] = out, r
         state["imgs"]["photo"] = tk.PhotoImage(file=os.path.join(out, "photo.png"))
         photo_lbl.configure(image=state["imgs"]["photo"])
-        info.configure(text=(
-            f"{r['site']}\nwindow {r['window'][2] * r['px_m'] / 1000:.1f} km, {r['px_m']:.0f} m/pixel\n"
-            f"sun {r['incidence_deg']:.1f}° from zenith, az {r['azimuth_deg']:.0f}°\n\n"
-            f"NASA relief (std)     {r['nasa_relief_std_m']:6.1f} m\n"
-            f"height correlation    {r['corr_aligned']:6.2f}\n"
-            f"RMSE (plane-aligned)  {r['rmse_aligned_m']:6.1f} m\n"
-            f"RMSE (raw)            {r['rmse_raw_m']:6.1f} m"))
-        status.configure(text="Same vertical scale in all three modes (vertical exaggeration). "
+        text = (f"{r['site']}\nwindow {r['window'][2] * r['px_m'] / 1000:.1f} km, {r['px_m']:.0f} m/pixel\n"
+                f"NASA relief (std) {r['nasa_relief_std_m']:.1f} m\n\n"
+                f"1 photo (shown; sun {r['incidence_deg']:.0f}° from zenith, az {r['azimuth_deg']:.0f}°)\n" + _scores(r))
+        if "ps" in r:
+            total = len(pool.SOURCES[s["source"]]["photos"])
+            part = f"\n  (fetched {r['n_cached']} of {total}; reselect to update)" if r.get("n_cached", total) < total else ""
+            text += f"\n\nAll {r['ps']['n_photos']} photos (photometric stereo){part}\n" + _scores(r["ps"])
+            for b in method_buttons:
+                b.pack(side="left", padx=2)
+        else:
+            for b in method_buttons:
+                b.pack_forget()
+        info.configure(text=text)
+        status.configure(text="Same vertical scale in all modes (vertical exaggeration). "
                               "Difference: red = ours too high, blue = ours too low.")
         show()
 
@@ -121,7 +171,13 @@ def run_gui(rebuild):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--all", action="store_true", help="no window: build every photo and print scores")
+    ap.add_argument("--all", action="store_true", help="no window: build every sample and print scores")
+    ap.add_argument("--fetch", action="store_true", help="read multi-photo sample windows from NASA (one-time)")
     ap.add_argument("--rebuild", action="store_true", help="recompute even if cached")
     a = ap.parse_args()
-    run_all(a.rebuild) if a.all else run_gui(a.rebuild)
+    if a.fetch:
+        run_fetch()
+    elif a.all:
+        run_all(a.rebuild)
+    else:
+        run_gui(a.rebuild)

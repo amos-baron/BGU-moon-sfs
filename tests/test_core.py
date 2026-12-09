@@ -131,3 +131,45 @@ def test_pipeline_writes_all_views(terrain, tmp_path):
     for m in ("real", "ours", "diff"):
         assert all((tmp_path / f"{m}_{k}.png").exists() for k in range(6))
     assert (tmp_path / "photo.png").exists() and rep["corr_aligned"] > 0.7
+
+
+def test_multi_image_photometric_stereo_handles_albedo_and_gaps(terrain):
+    Z, _ = terrain
+    Ls = np.array([geometry.sun_vector(i, a) for i, a in [(55, 100), (60, 255), (30, 130), (32, 240), (45, 180)]])
+    rng = np.random.default_rng(1)
+    albedo = 1 + 0.4 * (rng.random(Z.shape) > 0.7)                  # patchy bright material
+    imgs = np.array([albedo * reflectance.render(Z, 2.0, L) * s for L, s in zip(Ls, (1.0, 0.7, 1.2, 0.9, 1.1))])
+    imgs[0, :20, :20] = np.nan                                       # no data in one photo
+    Zr, valid, _ = sfs.multi_image(imgs, Ls, 2.0)
+    assert metrics.height_errors(Zr, Z, detrend=True)["corr"] > 0.99
+    # the single-image method on the same albedo is much worse: albedo reads as slope
+    Zs, _, _ = sfs.single_image(imgs[1], Ls[1], 2.0)
+    assert metrics.height_errors(Zs, Z, detrend=True)["corr"] < 0.9
+
+
+def test_read_onto_grid_averages_fine_pixels(tmp_path):
+    import rasterio
+    from rasterio.transform import from_origin
+    from moonsfs import io
+    fine = np.arange(64, dtype="float32").reshape(8, 8)
+    path = str(tmp_path / "fine.tif")
+    with rasterio.open(path, "w", driver="GTiff", width=8, height=8, count=1, dtype="float32",
+                       crs="EPSG:3857", transform=from_origin(0, 8, 1, 1)) as dst:
+        dst.write(fine, 1)
+    grid = dict(transform=from_origin(0, 8, 2, 2), crs=rasterio.crs.CRS.from_epsg(3857), shape=(4, 4), px=2.0)
+    out = io.read_onto_grid(path, grid)
+    expect = fine.reshape(4, 2, 4, 2).mean(axis=(1, 3))
+    assert np.allclose(out, expect)
+
+
+def test_pipeline_multi_writes_ps_views(terrain, tmp_path):
+    Z, _ = terrain
+    Z = Z[:64, :64]
+    Ls = np.array([geometry.sun_vector(i, a) for i, a in [(55, 100), (60, 255), (30, 130), (32, 240)]])
+    imgs = np.array([reflectance.render(Z, 2.0, L) for L in Ls])
+    data = dict(image=imgs[0], Z=Z, px=2.0, L=Ls[0], incidence=55.0, azimuth=100.0, lat=None, lon=None,
+                site="synthetic", images=imgs, lights=Ls, photo_ids=list("abcd"),
+                photo_angles=[(55, 100), (60, 255), (30, 130), (32, 240)])
+    rep = pipeline.run_sample(dict(id="m", title="m", window=(0, 0, 64, 64)), data, str(tmp_path))
+    assert all((tmp_path / f"{m}_{k}.png").exists() for m in ("ps", "psdiff") for k in range(6))
+    assert rep["ps"]["n_photos"] == 4 and rep["ps"]["corr_shape"] > 0.99

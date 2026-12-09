@@ -16,18 +16,20 @@ import os
 import numpy as np
 from . import sfs, metrics, viz
 
-VERSION = 2          # bump when the method or the figures change: the app then rebuilds its cache
+VERSION = 3          # bump when the method or the figures change: the app then rebuilds its cache
 
 
-def compare(I, Z_true, L, px):
-    """Run single-image SFS and compare. Returns (Z_real, Z_ours_aligned, difference, report)."""
+def _truth(Z_true):
     Zt = np.nan_to_num(Z_true, nan=np.nanmean(Z_true))
-    Zt = Zt - Zt.mean()
-    Zr, valid, rho = sfs.single_image(I, L, px)
+    return Zt - Zt.mean()
+
+
+def score(Zr, Zt):
+    """Align our heights to NASA's (best-fit plane) and score. Returns (Z_ours_aligned, diff, report)."""
     diff = metrics.remove_plane(Zr - Zt)              # aligned difference (ours - NASA)
     Za = Zt + diff
     raw = metrics.height_errors(Zr, Zt)
-    rep = dict(
+    return Za, diff, dict(
         corr_aligned=float(np.corrcoef(Za.ravel(), Zt.ravel())[0, 1]),
         # shape only: tilt removed from EACH surface, so NASA's tilt is not credited to us
         corr_shape=metrics.height_errors(Zr, Zt, detrend=True)["corr"],
@@ -36,29 +38,54 @@ def compare(I, Z_true, L, px):
         corr_raw=raw["corr"],
         nasa_relief_std_m=float(Zt.std()),
         nasa_relief_range_m=float(np.ptp(Zt)),
-        shadow_fraction=float(1 - valid.mean()),
-        albedo=rho,
     )
+
+
+def compare(I, Z_true, L, px):
+    """Run single-image SFS and compare. Returns (Z_real, Z_ours_aligned, difference, report)."""
+    Zt = _truth(Z_true)
+    Zr, valid, rho = sfs.single_image(I, L, px)
+    Za, diff, rep = score(Zr, Zt)
+    rep.update(shadow_fraction=float(1 - valid.mean()), albedo=rho)
+    return Zt, Za, diff, rep
+
+
+def compare_multi(images, lights, Z_true, px):
+    """Photometric stereo on all photos and compare. Same return values as compare()."""
+    Zt = _truth(Z_true)
+    Zr, valid, _ = sfs.multi_image(images, lights, px)
+    Za, diff, rep = score(Zr, Zt)
+    rep.update(n_photos=int(len(images)), solved_fraction=float(valid.mean()))
     return Zt, Za, diff, rep
 
 
 def run_sample(sample, data, out_dir):
     """data = pool.load(sample). Writes photo.png, real_k.png, ours_k.png, diff_k.png and
-    report.json into out_dir. Returns the report."""
+    report.json into out_dir. Multi-photo samples also get ps_k.png / psdiff_k.png (photometric
+    stereo) and report["ps"]. Returns the report."""
     os.makedirs(out_dir, exist_ok=True)
     Zt, Za, diff, rep = compare(data["image"], data["Z"], data["L"], data["px"])
+    multi = "images" in data
+    if multi:
+        _, Zp, diffp, rep["ps"] = compare_multi(data["images"], data["lights"], data["Z"], data["px"])
+        rep["ps"]["photos"] = [dict(id=i, incidence=a[0], azimuth=a[1]) for i, a in zip(data["photo_ids"], data["photo_angles"])]
     rep.update(version=VERSION, id=sample["id"], title=sample["title"], site=data["site"], window=list(sample["window"]),
                px_m=data["px"], incidence_deg=data["incidence"], azimuth_deg=data["azimuth"],
                lat=data["lat"], lon=data["lon"])
     viz.photo(data["image"], data["incidence"], data["azimuth"], os.path.join(out_dir, "photo.png"))
-    lo, hi = min(Zt.min(), Za.min()), max(Zt.max(), Za.max())
+    surfaces = [Zt, Za] + ([Zp] if multi else [])
+    lo, hi = min(z.min() for z in surfaces), max(z.max() for z in surfaces)
     pad = 0.05 * (hi - lo)
     zlim = (lo - pad, hi + pad)
     half = (zlim[1] - zlim[0]) / 2                    # same vertical scale for the difference
     viz.surface_views(Zt, data["px"], os.path.join(out_dir, "real"), zlim)
     viz.surface_views(Za, data["px"], os.path.join(out_dir, "ours"), zlim)
-    m = max(np.abs(diff).max(), 1e-6)
+    diffs = [diff] + ([diffp] if multi else [])
+    m = max(max(np.abs(d).max() for d in diffs), 1e-6)  # same colour scale for both differences
     viz.surface_views(diff, data["px"], os.path.join(out_dir, "diff"), (-half, half), cmap="coolwarm", clim=(-m, m))
+    if multi:
+        viz.surface_views(Zp, data["px"], os.path.join(out_dir, "ps"), zlim)
+        viz.surface_views(diffp, data["px"], os.path.join(out_dir, "psdiff"), (-half, half), cmap="coolwarm", clim=(-m, m))
     with open(os.path.join(out_dir, "report.json"), "w") as f:
         json.dump(rep, f, indent=2)
     return rep

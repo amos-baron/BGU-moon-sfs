@@ -40,6 +40,7 @@ pip install -r requirements.txt && pip install -e .
 pytest -q                                   # must stay green
 python scripts/app.py                       # the app
 python scripts/app.py --all [--rebuild]     # build all pool photos, print score table
+python scripts/app.py --fetch               # one-time: multi-photo windows from NASA (~20 min)
 ```
 
 ## How to work here
@@ -55,12 +56,16 @@ python scripts/app.py --all [--rebuild]     # build all pool photos, print score
   Median over 74 windows: app score 0.91, shape-only 0.64. The user prefers the app score as the headline; show both.
 - Library: photometric stereo ✅ (synthetic test), crater detection (works on synthetic, fails on real terrain),
   characteristic strips **TODO** (M4).
-- Next: more sites in the pool (A2), report (M6).
+- Photometric stereo on real photos ✅: Olcott highlands (NAC_PHO_E186N1213), 11 full-coverage photos:
+  app 0.97 / shape 0.89 / RMSE 16 m, vs 1 photo 0.90 / 0.64 / 28 m. Photos fetched remotely (`--fetch`).
+- Next: more PS windows to confirm (only 1 so far), more sites (A2), report (M6).
 
 ## Known findings so far (numbers in docs/PLAN.md)
 - One image fixes only the slope ALONG the sun direction. Perfect along-sun slopes give shape corr ≈ 0.85 at best;
   most of the loss is brightness → slope (corr 0.82). Benchmark: 74 windows, numbers in PLAN.md.
 - Albedo changes are read as slopes: a bright crater floor becomes a hill.
+- Photometric stereo on real photos needs: the SAME photo set for every pixel (no partial-coverage photos),
+  per-photo normalisation (lunar phase function), and sun from both morning and afternoon.
 - Fill shadowed pixels before integrating (`integrate.fill_invalid`), or the whole surface is corrupted.
 - A small constant slope bias integrates into a big tilt → compare after plane alignment, and report raw too.
 - Hough on the **height map** works; on the shaded image it doesn't (gradients point to the sun).

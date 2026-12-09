@@ -21,11 +21,12 @@ lighting condition number, the multi-image real-data scripts, the interactive 3D
 | Remove slow slope bias | `sfs.single_image(highpass=200)` | high-pass = signal − Gaussian blur | p.63–64, filtering p.37–50 |
 | Hole filling | `integrate.fill_invalid` | repeated 4-neighbour averaging inside shadowed pixels | averaging p.60–61 |
 
+| Photometric stereo (multi-photo samples) | `sfs.multi_image` → `photometric_stereo.solve` | K ≥ 3 photos: I_k = ρ (n·L_k), least squares per pixel → normal + albedo; shadows/no-data skipped per image | p.157 (Lambert p.150–153) |
+
 ## Also in the library (course material, not used by the app)
 
 | Code | What | Course pages |
 |---|---|---|
-| `photometric_stereo.solve` | ≥3 images → normals + albedo (tested on synthetic data) | p.157 |
 | `strips.*` | full characteristic strips from singular points (TODO, M4) | p.158–161 |
 | `craters.rim_map` | −LoG, threshold, non-maximum suppression | p.65–68, p.124–126 |
 | `craters.hough_circles` | circle Hough transform | p.106–107 |
@@ -38,5 +39,7 @@ lighting condition number, the multi-image real-data scripts, the interactive 3D
 | Cross-sun slope = 0 (in `sfs.single_image`) | one image gives one equation for two unknowns; this is the simplest closure (the course uses strips or more images instead) |
 | Albedo from "the window is flat on average" | ρ is unknown in a single image |
 | `pool.sun_from_subsolar` | sun angles from the photo's metadata (spherical trigonometry) |
+| Per-photo brightness normalisation (in `sfs.multi_image`) | the same ground looks brighter or darker at different phase angles (lunar phase function); scaling each photo to mean cos(i) uses the "flat on average" assumption again |
+| `io.read_onto_grid`, `pool.fetch` | reading only a window of NASA's multi-GB photos over HTTP and resampling it onto the DTM grid |
 | `metrics.height_errors`, `remove_plane`, `normal_angle_error` | evaluation statistics; plane alignment because one image cannot fix the absolute tilt |
 | `io`, `viz`, `pipeline`, `pool`, `scripts/app.py` | reading PDS files, figures, the app |

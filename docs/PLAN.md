@@ -24,6 +24,7 @@ Also in the library, course material, not in the app: photometric stereo [p.157]
 | M2 | Real DTM, rendered light | ✅ first run (scripts since removed, numbers below) |
 | A1 | **App**: photo pool, single-image SFS, NASA vs ours vs difference, 6 views | ✅ |
 | A2 | More sites in the pool (different sun angles, terrain types) | TODO |
+| A3 | **Photometric stereo on real photos**: Olcott highlands, 23 photos, "1 photo / All photos" switch in the app | ✅ (numbers in Results log) |
 | M4 | Full characteristic strips (`strips.py`) as a second single-image method in the app | TODO |
 | M6 | Report + presentation | TODO |
 
@@ -43,6 +44,60 @@ Also in the library, course material, not in the app: photometric stereo [p.157]
 | Cross-sun slopes invisible | upper bound measured (≈ 0.77 corr with perfect along-sun slopes); strips (M4) could help |
 
 ## Results log
+**Photometric stereo on real photos (2026-12-09).** Olcott highlands, NAC_PHO_E186N1213, window rows 6250,
+cols 1450, 400×400 (2 km, 5 m/px), NASA relief std 64.6 m. 23 photos fetched. 11 cover the whole window,
+9 more cover 50–98% of it. Sun azimuths 101–161° (morning) and 239–266° (afternoon).
+
+| Method | photos | cond(L) | app score | shape only | RMSE (aligned) |
+|---|---|---|---|---|---|
+| single photo M1144011424R (inc 56°, az 259°) | 1 | — | 0.90 | 0.64 | 28.1 m |
+| **photometric stereo, full-coverage photos, per-photo normalisation (chosen)** | 11 | 48.8 | **0.97** | **0.89** | **16.0 m** |
+| same, no normalisation | 11 | 48.8 | 0.87 | 0.81 | 42.8 m |
+| PS incl. partly covering photos (≤ 50% missing), normalised | 20 | 53.6 | 0.79 | 0.57 | 51.1 m |
+| same, no normalisation | 20 | 53.6 | −0.04 | −0.48 | 235.9 m |
+| PS with only the first 8 fetched (7 morning + 1 afternoon) | 8 | 142 | 0.45 | 0.49 | 214 m |
+
+Notes:
+- Every photo matches the DTM in a Lambert rendering (corr +0.58…+0.85), so the sun angles and the alignment are right.
+- **Photo choice:** each pixel must be solved from the same photo set. Mixing sets across coverage edges creates seams that integration magnifies. Rule: use photos with < 2% missing.
+- **Normalisation:** scaling each photo to mean cos(i) ("flat on average") is needed. Raw I/F differs between photos by the lunar phase function (I/F ÷ Lambert-render ranges 0.098–0.160, lower at higher phase).
+- **Sun spread:** it matters. With mostly morning photos, cond 142 and the result is useless.
+- **Caveat:** these choices (photo rule, normalisation) were confirmed on this one window, so test more windows before claiming a general result.
+- **Simulation vs real:** the simulation predicted 0.95–0.96 / 0.94–0.96 for PS. Real: 0.97 / 0.89.
+
+**Photometric site search (2026-12-09).** All 12 LROC NAC_PHO sites are within 23° of the equator, so the
+sun is roughly E or W and photometric stereo is poorly conditioned. Best 3-image condition numbers are
+23.6–40 (2171 for Reiner Gamma). Chosen: **NAC_PHO_E186N1213 "Highlands Mixed Spectra"** (18–19°N,
+121°E, near Olcott crater, 100 photos). DTM: NAC_DTM_OLCOTTMELT.TIF (127 MB, 5 m/px, same
+equirectangular projection as the photos).
+- **Best 2 km spot:** x −1687175..−1685175, y 584165..586165 (projected m). Covered by 13 usable photos: incidence 28–61°, sun azimuth 101–102° and 230–259°, cond 39.
+- **Photo files:** 0.25–6.3 GB each, 4 bands, float32, 1.2–1.3 m/px. Reading windows remotely with GDAL `/vsicurl/` works (opening a file takes ~10 s), so no full download is needed.
+- **Simulation** (74-window ARISTARCH terrain, albedo from the real photo; the single-image case matches the real result, 0.917/0.656):
+
+| Simulated input | app | shape |
+|---|---|---|
+| PS, 6 best photos, Lambert | 1.00 | 1.00 |
+| PS, 6 best photos, lunar-like (Lommel-Seeliger) photometry | 0.90 | 0.75 |
+| PS, 13 photos at the chosen spot, lunar-like, noise 0.01 / 0.03 | 0.96 / 0.95 | 0.96 / 0.94 |
+| single photo (current app) | 0.92 | 0.66 |
+
+**Where the remaining gap comes from (2026-12-09).** Same 74-window benchmark, test half (37 windows), medians:
+
+| Input to our single-image method | app score | shape only |
+|---|---|---|
+| real NAC photo (current app) | 0.914 | 0.647 |
+| same, our heights smoothed σ 1–4 px (DTM-like resolution) | 0.914 | 0.644–0.647 |
+| real photo, reflectance curve measured on the other 37 windows (calibration) | 0.901 | 0.668 |
+| real photo, linear brightness → slope | 0.914 | 0.661 |
+| **Lambert rendering of the NASA DTM (uniform albedo, ideal photometry)** | **0.940** | **0.828** |
+| ORACLE: true along-sun slopes | 0.941 | 0.831 |
+
+Conclusions:
+- On an ideal image our method reaches the oracle. It already extracts everything one image can give.
+- The whole remaining gap is the real photo not obeying "brightness = Lambert(slope)": albedo variation and the Moon's photometry.
+- Resolution mismatch does not matter. A better reflectance curve helps only a little (+0.02 shape).
+- Within the course, the method that removes albedo is photometric stereo (p.157), with ≥3 photos under different sun directions. It solves albedo per pixel and also measures the cross-sun slope.
+
 **Improvements to single-image SFS (2026-12-09).** Benchmark = 74 windows of 400×400 px (all windows
 without nodata on a 600×500 px grid along the strip), not just the 8 pool photos. Medians:
 
