@@ -7,11 +7,11 @@ Course basis
     per pixel, i.e. a contour in gradient space, not a point          (course p.156)
   * Characteristic strips: the single-image SFS equation is solved
     along curves; for a Lambertian surface lit from the side these
-    curves run (nearly) along the sun's horizontal direction          (course p.158-160)
+    curves run (nearly) along the sun's horizontal direction          (course p.159-160)
   * Gaussian smoothing before using image values                     (course p.63-64)
-  * High-pass = signal minus its Gaussian blur (low-pass)             (course p.63-64, Fourier filtering p.37-50)
+  * High-pass = signal minus its Gaussian blur (low-pass)             (course p.63-64, filtering in frequency p.51)
   * Slopes -> heights: Fourier (Frankot-Chellappa) integration,
-    least squares weighted towards the along-sun slopes               (integrate.py, p.37-50)
+    least squares weighted towards the along-sun slopes               (integrate.py, p.34-50)
 
 The method
   Split the slope into a component s ALONG the sun's horizontal direction u and a component
@@ -63,8 +63,8 @@ def single_image(I, L, px=1.0, sigma=1.0, shadow_frac=0.05, highpass=200, cross_
 
 
 def multi_image(images, lights, px=1.0, normalize=True, shadow_rel=0.1):
-    """Photometric stereo from K >= 3 photos of the same spot (course p.157), then Fourier
-    integration (p.37-50). images: (K, H, W) on one grid (NaN = no data); lights: (K, 3) sun vectors.
+    """Photometric stereo from K >= 3 photos of the same spot (course p.157-158), then Fourier
+    integration (p.34-50). images: (K, H, W) on one grid (NaN = no data); lights: (K, 3) sun vectors.
 
     Each pixel gets K equations I_k = rho * (n . L_k), so its albedo rho is solved together with
     its normal. Albedo changes no longer look like slopes, and the cross-sun slope is measured

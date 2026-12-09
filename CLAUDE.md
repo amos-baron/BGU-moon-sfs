@@ -33,7 +33,7 @@ scripts/app.py      the app: local web server + browser page (--all builds every
 scripts/web/        the page (index.html: plain HTML + WebGL, no libraries)
 install.py          packages + chosen data (presets minimal / stereo / full / custom by terrain and examples)
 tests/              pytest; test_strips.py = acceptance tests for M4 (skip until implemented)
-docs/               PLAN, SOURCES, DATA_GUIDE, COURSE_MAPPING, img/
+docs/               PLAN, SOURCES, DATA_GUIDE, COURSE_MAPPING, HOW_IT_WORKS.pdf, HOW_IT_WORKS_HE.md (Hebrew), img/
 data/raw/           fetched data windows, data/raw/<site>/r<row>_c<col>/  (git-ignored)
 results/app/<id>/   saved reconstructions (recon.npz, photo<k>.npz), photo PNGs, report.json (git-ignored)
 ```
@@ -64,7 +64,7 @@ python scripts/app.py --only single|stereo  # only one kind of sample
   rule (fixed before window B): full coverage, incidence ≤ 55°. Window A: app 0.95 / shape 0.83 / RMSE 20 m
   (1 photo 0.90 / 0.64 / 28 m). Window B: 0.92 / 0.46 / 28 m (1 photo 0.92 / 0.13 / 28 m). Sensitive to the photo set.
 - Apollo 17 photometric site (1 km window, same rule): PS app 1.00 / shape 0.96 / RMSE 5.7 m. Apollo 16, 11,
-  15 S-IVB added to the pool but not fetched/evaluated yet (NASA rate limit). Explanation: docs/HOW_IT_WORKS.pdf.
+  15 S-IVB added to the pool but not fetched/evaluated yet (NASA rate limit). Explanation: docs/HOW_IT_WORKS.pdf (English), docs/HOW_IT_WORKS_HE.md (Hebrew).
 - Next: evaluate the other Apollo sites, more sites (A2), report (M6).
 
 ## Known findings so far (numbers in docs/PLAN.md)

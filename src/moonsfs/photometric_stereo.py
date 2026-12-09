@@ -1,4 +1,4 @@
-"""Photometric stereo (course p.157; Lambertian image formation p.150-153, R(p,q) p.156).
+"""Photometric stereo (course p.157-158; Lambertian image formation p.150-153, R(p,q) p.156).
 
 The course presents it geometrically: each image gives a contour I_k = R_k(p, q) in gradient
 space, and the (p, q) of a pixel is where the contours of >= 3 images intersect. For a

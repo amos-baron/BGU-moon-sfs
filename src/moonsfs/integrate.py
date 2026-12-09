@@ -1,7 +1,7 @@
-"""From slopes (p, q) to heights Z (needle map / 2.5D sketch -> depth, course p.138-140).
+"""From slopes (p, q) to heights Z (needle map / 2.5D sketch -> depth, course p.138-139).
 
 fourier_integration: Frankot-Chellappa. Built only from the Fourier transform and its derivative
-property  d/dx f  <->  i*w*F(w)  (course p.37-50, properties table p.44, 2D p.49): transform p and
+property  d/dx f  <->  i*w*F(w)  (course p.34-50, properties table p.44, 2D p.48-49): transform p and
 q, find the Z whose derivative spectrum is closest to them (least squares), transform back.
 The paper itself is not in the course; every step it uses is.
 """
@@ -15,7 +15,7 @@ def _to_pixel_grads(p, q, px):
 
 
 def fourier_integration(p, q, px=1.0, along=None, cross_weight=1.0):
-    """Frankot-Chellappa integration with the FFT (course p.37-50; derivative property p.44).
+    """Frankot-Chellappa integration with the FFT (course p.34-50; derivative property p.44).
 
     In the Fourier domain  F{dZ/dx} = i*wx*Zh  and  F{dZ/dy} = i*wy*Zh.  Given measured slope
     spectra Gx, Gy, the least-squares Zh minimising |i wx Zh - Gx|^2 + |i wy Zh - Gy|^2 is

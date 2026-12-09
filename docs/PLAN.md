@@ -5,16 +5,19 @@ From images of the lunar surface (brightness only), recover the height of every 
 the craters. Compare to real elevation models measured by stereo photogrammetry (LROC NAC DTMs).
 
 ## Approach (course pages in brackets)
-The deliverable is an app (`scripts/app.py`). Pick a pool photo; it reconstructs the heights from that
-**one photo + the sun direction** and shows NASA's DTM, ours, and the difference in 6 fixed 3D views.
+The deliverable is an app (`scripts/app.py`, a local web page). Pick a sample; it reconstructs the heights
+from **one photo + the sun direction** (and, for many-photo samples, by photometric stereo), and shows
+NASA's DTM, ours and the difference in one 3D view turned with sliders.
 1. Image formation: Lambertian reflectance, reflectance map R(p,q) [p.150–156]
-2. Single image: I = R(p,q) fixes the slope along the sun direction (characteristic direction) [p.156, p.158–160];
+2. Single image: I = R(p,q) fixes the slope along the sun direction (characteristic direction) [p.156, p.159–160];
    cross-sun slope set to 0 [not course]
-3. Slopes → heights: Fourier (Frankot-Chellappa) integration [Fourier p.37–50]
+3. Slopes → heights: Fourier (Frankot-Chellappa) integration [Fourier p.34–50]
 4. Evaluation against the NASA DTM on the same grid (plane-aligned and raw)
 
-Also in the library, course material, not in the app: photometric stereo [p.157], crater detection
-(LoG + Hough) [p.65–68, p.106–107], full characteristic strips (TODO) [p.158–161].
+5. Many-photo samples: photometric stereo, least squares per pixel [p.157–158]
+
+Also in the library, course material, not in the app: crater detection
+(LoG + Hough) [p.65–68, p.103–107, circles p.106], full characteristic strips (TODO) [p.159–161].
 
 ## Milestones
 | # | Milestone | Status |
@@ -22,7 +25,7 @@ Also in the library, course material, not in the app: photometric stereo [p.157]
 | M0 | Setup, tests, conventions | ✅ |
 | M1 | Synthetic photometric stereo (library + test) | ✅ |
 | M2 | Real DTM, rendered light | ✅ first run (scripts since removed, numbers below) |
-| A1 | **App**: photo pool, single-image SFS, NASA vs ours vs difference, 6 views | ✅ |
+| A1 | **App**: photo pool, single-image SFS, NASA vs ours vs difference (now one WebGL view with sliders) | ✅ |
 | A2 | More sites in the pool (different sun angles, terrain types) | TODO |
 | A3 | **Photometric stereo on real photos**: Olcott highlands, 23 photos, "1 photo / All photos" switch in the app | ✅ (numbers in Results log) |
 | M4 | Full characteristic strips (`strips.py`) as a second single-image method in the app | TODO |
@@ -33,7 +36,7 @@ Also in the library, course material, not in the app: photometric stereo [p.157]
   Photometric stereo stays in the library, but the app does not need it.
 - **Removed non-course code that the app does not need** (2026-12-09): Lommel-Seeliger, cast-shadow
   ray marching, the two-light extension, path/DCT integration, the condition number, the multi-image
-  real-data scripts, the interactive 3D viewer (too slow on the user's laptop; replaced by fixed views).
+  real-data scripts, the interactive 3D viewer (too slow on the user's laptop; replaced first by fixed views, now by a light WebGL page drawn only on change).
 - **Plane alignment before comparing:** one 2 km image cannot fix the absolute tilt. Raw errors are reported too.
 
 ## Risks
@@ -156,7 +159,7 @@ Conclusions:
 - On an ideal image our method reaches the oracle. It already extracts everything one image can give.
 - The whole remaining gap is the real photo not obeying "brightness = Lambert(slope)": albedo variation and the Moon's photometry.
 - Resolution mismatch does not matter. A better reflectance curve helps only a little (+0.02 shape).
-- Within the course, the method that removes albedo is photometric stereo (p.157), with ≥3 photos under different sun directions. It solves albedo per pixel and also measures the cross-sun slope.
+- Within the course, the method that removes albedo is photometric stereo (p.157–158), with ≥3 photos under different sun directions. It solves albedo per pixel and also measures the cross-sun slope.
 
 **Improvements to single-image SFS (2026-12-09).** Benchmark = 74 windows of 400×400 px (all windows
 without nodata on a 600×500 px grid along the strip), not just the 8 pool photos. Medians:

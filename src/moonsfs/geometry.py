@@ -8,7 +8,7 @@ CONVENTIONS (used everywhere in this package — keep them!)
   * Gradient space and surface normal (course p.154; tangent plane / normal p.139-140):  n = (-p, -q, 1) / sqrt(1 + p^2 + q^2)
   * Sun direction L (unit vector pointing FROM the surface TO the sun), from
         incidence i (angle from zenith) and azimuth phi (degrees clockwise from north):
-        L = (sin i sin phi,  sin i cos phi,  cos i)     (direction representations, course p.155)
+        L = (sin i sin phi,  sin i cos phi,  cos i)     (direction by two angles, course p.148, p.155)
 """
 import numpy as np
 

@@ -3,7 +3,7 @@
   1. rim_map: -Laplacian of Gaussian of Z (Marr-Hildreth / "Mexican hat", course p.65-67;
      Gaussian p.63-64): rims are ridges = strongly convex. Thresholded (p.124-126) and thinned by
      non-maximum suppression (Canny's NMS step, course p.67-68).
-  2. hough_circles: circle Hough transform (course p.106-107): for each radius R every rim pixel
+  2. hough_circles: circle Hough transform (course p.103-107, circles p.106): for each radius R every rim pixel
      (x, y) votes for the centres (x + R sin t, y - R cos t), t in [0, 2pi); peaks of the
      accumulator are circles. Votes normalised by circumference so big and small circles compare.
 

@@ -18,7 +18,7 @@ python scripts/app.py
 |---|---|---|
 | `python install.py minimal` | 1 single-photo sample (Rolling terrain) | ~1 min |
 | `python install.py stereo` | 1 spot with all its 23 NASA photos (Olcott A): photometric stereo | ~20 min |
-| `python install.py full` | all 10 samples: 8 single-photo (Aristarchus) + 2 many-photo (Olcott) | ~50 min |
+| `python install.py full` | all 14 samples: 8 single-photo (Aristarchus) + 6 many-photo (Olcott A/B, Apollo 11, 15, 16, 17) | ~2 h |
 | `python install.py custom --terrains olcott --examples 1` | pick terrains and how many examples of each | depends |
 | `python install.py custom --terrains 2 --examples aristarchus=3 olcott=1` | per-terrain counts | ~25 min |
 
@@ -47,16 +47,28 @@ little computing power.
 
 ## How it works (course pages in brackets)
 1. **Image formation.** Lambertian reflectance, I = ρ(n·L) [p.150–153]. Orthographic nadir camera [p.15–16, p.154].
-2. **One image → slopes.** Each pixel gives one equation I = R(p, q) [reflectance map, p.156]. Lit from the side, this fixes the slope *along* the sun direction, which is the direction characteristic strips run [p.158–160].
-3. **Slopes → heights.** Fourier (Frankot-Chellappa) integration, using the derivative property of the Fourier transform [p.37–50]. Before integrating, the slow (> 1 km) part of the slopes is removed with a Gaussian high-pass [p.63–64]. The least-squares fit also trusts the measured along-sun slopes more than the guessed cross-sun slopes.
-4. **Comparison** with the NASA DTM on the same 5 m grid.
+2. **One image → slopes.** Each pixel gives one equation I = R(p, q) [reflectance map, p.156]. Lit from the side, this fixes the slope *along* the sun direction, which is the direction characteristic strips run [p.159–160].
+3. **Slopes → heights.** Fourier (Frankot-Chellappa) integration, using the derivative property of the Fourier transform [p.34–50]. Before integrating, the slow (> 1 km) part of the slopes is removed with a Gaussian high-pass [p.63–64]. The least-squares fit also trusts the measured along-sun slopes more than the guessed cross-sun slopes.
+4. **Many photos → photometric stereo** (many-photo samples). With K ≥ 3 photos under different sun directions, each pixel gives K equations I_k = ρ(n·L_k), solved by least squares for the normal and the albedo [p.157–158]. Shadowed pixels are filled by repeated local averaging before integrating [p.60–61].
+5. **Comparison** with the NASA DTM on the same grid.
 
 Full mapping, including what is not course material: `docs/COURSE_MAPPING.md`.
+A long explanation with figures: `docs/HOW_IT_WORKS.pdf` (English) and `docs/HOW_IT_WORKS_HE.md` (Hebrew).
 
 ## Results (8 photos, ARISTARCH12 site, 2 × 2 km windows)
 Two scores per photo:
 - **App score:** our heights, tilted to NASA's tilt, vs NASA. 0.66–0.98 here; the median over 74 windows along the strip is 0.91.
 - **Shape only:** the tilt is removed from both, and only the bumps and craters are compared. −0.05 to 0.95 here; the median over 74 windows is 0.64.
+
+## Results, photometric stereo (many-photo samples)
+| Sample | App score | Shape only | RMSE | Single photos of the same spot (app / shape) |
+|---|---|---|---|---|
+| Olcott A (highlands) | 0.95 | 0.83 | 20 m | 0.78–0.97 / −0.02–0.92 |
+| Olcott B | 0.92 | 0.46 | 28 m | 0.73–0.94 / −0.10–0.41 |
+| Apollo 17 (1 km window, 11 photos) | 1.00 | 0.96 | 5.7 m | 0.97–0.99 / 0.29–0.94 |
+
+Photometric stereo is not always better than the best single photo, and it is sensitive to which
+photos are used. Apollo 11, 15 and 16 are in the pool but not evaluated yet.
 
 See `docs/PLAN.md` → Results log.
 
@@ -74,3 +86,5 @@ See `docs/PLAN.md` → Results log.
 | `docs/DATA_GUIDE.md` | what to download, adding photos to the pool |
 | `docs/COURSE_MAPPING.md` | every algorithm ↔ course page |
 | `docs/SOURCES.md` | data URLs and literature |
+| `docs/HOW_IT_WORKS.pdf` | how the system works, step by step, with figures and course pages |
+| `docs/HOW_IT_WORKS_HE.md` | the same explanation in Hebrew (תיעוד בעברית) |

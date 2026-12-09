@@ -1,4 +1,4 @@
-"""Single-image shape from shading by characteristic strips (course p.158-161; R(p,q) p.156).  *** TODO ***
+"""Single-image shape from shading by characteristic strips (course p.159-161; R(p,q) p.156).  *** TODO ***
 
 This is milestone M4 in docs/PLAN.md — intentionally left for you to implement.
 
