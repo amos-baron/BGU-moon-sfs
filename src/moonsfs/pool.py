@@ -258,10 +258,10 @@ POOL = [
     # other NASA photometric sites; window picked automatically: full DTM data, most relief after
     # removing the best-fit plane (what the shape score measures), among the windows covered by the
     # most shots. 2 m DTMs: 500 px = 1 km.
-    dict(id="apollo16", title="Apollo 16 (Descartes highlands) (many photos)", source="E090S0155", window=(12000, 571, 500, 500), single=None),
+    dict(id="apollo16", title="Apollo 16 (Descartes highlands) (many photos)", source="E090S0155", window=(13500, 1142, 500, 500), single=None),
     dict(id="apollo17", title="Apollo 17 (massif edge) (many photos)", source="E199N0308", window=(6500, 1292, 500, 500), single=None),
-    dict(id="apollo15sivb", title="Apollo 15 S-IVB impact (mare) (many photos)", source="E009S3481", window=(3200, 616, 400, 400), single=None),
-    dict(id="apollo11", title="Apollo 11 (flat mare) (many photos)", source="E010N0230", window=(13000, 537, 500, 500), single=None),
+    dict(id="apollo15sivb", title="Apollo 15 S-IVB impact (mare) (many photos)", source="E009S3481", window=(4400, 616, 400, 400), single=None),
+    dict(id="apollo11", title="Apollo 11 (flat mare) (many photos)", source="E010N0230", window=(10000, 537, 500, 500), single=None),
     # Rima Hyginus (one photo, afternoon sun from the west). Windows picked by eye on a decimated preview.
     dict(id="hyginus-rille-west",   title="Rille, west branch",          source="M1114121068", window=(4150, 60, 400, 400)),
     dict(id="hyginus-rille-ne",     title="Rille, north-east branch",    source="M1114121068", window=(3450, 1650, 400, 400)),

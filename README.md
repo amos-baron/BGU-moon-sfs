@@ -67,9 +67,13 @@ Two scores per photo:
 | Olcott A (highlands) | 0.95 | 0.83 | 20 m | 0.78–0.97 / −0.02–0.92 |
 | Olcott B | 0.92 | 0.46 | 28 m | 0.73–0.94 / −0.10–0.41 |
 | Apollo 17 (1 km window, 11 photos) | 1.00 | 0.96 | 5.7 m | 0.97–0.99 / 0.29–0.94 |
+| Apollo 16 (1 km window, 9 photos) | 0.99 | 0.98 | 6.4 m | 0.62–0.85 / 0.49–0.85 |
+| Apollo 15 S-IVB impact (1.6 km, 6 photos) | 0.86 | 0.79 | 16.3 m | 0.67–0.83 / 0.43–0.74 |
+| Apollo 11 (1 km, flat mare, 14 photos) | 0.62 | 0.60 | 8.0 m | 0.33–0.76 / 0.26–0.74 |
 
-Photometric stereo is not always better than the best single photo, and it is sensitive to which
-photos are used. Apollo 11, 15 and 16 are in the pool but not evaluated yet.
+Photometric stereo beats every single photo on Apollo 16, 17 and 15 S-IVB, but not on Apollo 11
+(almost flat: 8 m of relief) or Olcott A, and it is sensitive to which photos are used. At every
+site the lowest-sun photo is among the best single photos.
 
 ## Results, Rima Hyginus (one photo, M1114121068, sun from the west at incidence 42°)
 | Sample | App score | Shape only | RMSE | Relief (std) |

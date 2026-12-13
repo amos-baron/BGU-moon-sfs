@@ -65,8 +65,8 @@ python scripts/app.py --only single|stereo  # only one kind of sample
 - Photometric stereo on real photos ✅: Olcott highlands (NAC_PHO_E186N1213), 2 windows. L/R halves merged;
   rule (fixed before window B): full coverage, incidence ≤ 55°. Window A: app 0.95 / shape 0.83 / RMSE 20 m
   (1 photo 0.90 / 0.64 / 28 m). Window B: 0.92 / 0.46 / 28 m (1 photo 0.92 / 0.13 / 28 m). Sensitive to the photo set.
-- Apollo 17 photometric site (1 km window, same rule): PS app 1.00 / shape 0.96 / RMSE 5.7 m. Apollo 16, 11,
-  15 S-IVB added to the pool but not fetched/evaluated yet (NASA rate limit). Explanation: docs/HOW_IT_WORKS.pdf (English), docs/HOW_IT_WORKS_HE.md (Hebrew).
+- Apollo 17 photometric site (1 km window, same rule): PS app 1.00 / shape 0.96 / RMSE 5.7 m. Apollo 16: 0.99 / 0.98 / 6.4 m;
+  Apollo 15 S-IVB: 0.86 / 0.79 / 16.3 m; Apollo 11 (flat, 8 m relief): 0.62 / 0.60 / 8.0 m (1 photo better: 0.76 / 0.74). Explanation: docs/HOW_IT_WORKS.pdf (English), docs/HOW_IT_WORKS_HE.md (Hebrew).
 - Next: evaluate the other Apollo sites, more sites (A2), report (M6).
 
 ## Known findings so far (numbers in docs/PLAN.md)

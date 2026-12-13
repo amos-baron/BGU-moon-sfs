@@ -48,6 +48,27 @@ Also in the library, course material, not in the app: crater detection
 
 ## Results log
 
+**Apollo 16, Apollo 15 S-IVB and Apollo 11, photometric stereo (2026-12-10).** Windows picked by the same
+automatic rule as Apollo 17 (most relief after removing the best-fit plane, among windows covered by the
+most shots), photos by the unchanged photo rule. Sun check per shot (Lambert render of the DTM vs photo,
+blurred σ 3 px): every shot matches better than with azimuth + 180° (median +0.69 / +0.81 / +0.69, flipped
+−0.75 / −0.87 / −0.73).
+
+| Site, window | relief std | PS: app | shape | RMSE | single photos: app | shape | RMSE |
+|---|---|---|---|---|---|---|---|
+| Apollo 16 (13500, 1142), 1 km, 9 shots | 32.2 m | **0.99** | **0.98** | **6.4 m** | 0.62–0.85 | 0.49–0.85 | 18.3–25.3 m |
+| Apollo 15 S-IVB (4400, 616), 1.6 km, 6 shots | 29.5 m | 0.86 | 0.79 | 16.3 m | 0.67–0.83 | 0.43–0.74 | 16.3–21.9 m |
+| Apollo 11 (10000, 537), 1 km, 14 shots | 8.1 m | 0.62 | 0.60 | 8.0 m | 0.33–0.76 | 0.26–0.74 | 5.4–8.2 m |
+
+- Photometric stereo beats every single photo on Apollo 16 (by far) and Apollo 15 S-IVB, as on Apollo 17.
+- Apollo 11 is almost flat (8 m relief std): PS is worse than the better single photos. Its suns come
+  only from due east or due west (azimuth ≈ 90° / 270°), so the sun vectors lie in one plane and the
+  north-south slope is not measured. But Apollo 15 S-IVB has the same geometry (87–91° / 269–274°) and PS
+  still helps there, so the more likely cause is the small relief: albedo and noise are large relative
+  to the slopes. Not tested further.
+- At every site the app's default single photo (sun closest to 56° incidence, i.e. the lowest sun
+  allowed) is the best or near-best single photo: Apollo 16 0.85/0.85, Apollo 15 0.83/0.74, Apollo 11 0.76/0.74.
+
 **Rima Hyginus, single photo (2026-12-09).** NASA DTM `NAC_DTM_HYGINUS` (5 m, 8173×2321 px, covers
 Hyginus caldera and both rille branches) with its orthophoto M1114121068 (incidence 41.6°, sun from the
 west, az ≈ 263°, emission 17°, phase 59°). The stereo partner M1114135273 has the same sun (phase 26°)
@@ -84,7 +105,7 @@ only 8.9 m without the tilt; app 1.00 / shape 0.22 there, so that criterion was 
 
 Sun angles checked on the first window: Lambert render of the DTM vs photo (both blurred σ 3 px) gives
 +0.41..+0.47 for the afternoon photos and the opposite sign with azimuth + 180°.
-Apollo 16, 11 and 15 S-IVB: NASA's server rate-limited the fetch (HTTP 429 for > 25 min); retrying.
+Apollo 16, 11 and 15 S-IVB were fetched later (NASA's rate limit); see the entry above.
 
 **Single-image SFS from every Olcott photo (2026-12-09).** The app's slider reconstructs from any
 full-coverage photo, so every photo was scored (single-image SFS, same settings):
